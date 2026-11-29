@@ -1,0 +1,99 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: #050505;
+  color: #f4f4f5;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-panel {
+  background: rgba(12, 12, 14, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.hud-panel:hover {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* Custom precision instrument slider: 1px track, 8px square thumb */
+input[type="range"].precision-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 16px;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].precision-slider:focus {
+  outline: none;
+}
+
+input[type="range"].precision-slider::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+input[type="range"].precision-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 8px;
+  height: 8px;
+  margin-top: -3.5px;
+  border-radius: 1px;
+  background: #f4f4f5;
+  border: 1px solid #050505;
+  transition: transform 0.1s ease, background-color 0.1s ease;
+}
+
+input[type="range"].precision-slider:hover::-webkit-slider-thumb {
+  background: #ffffff;
+  transform: scale(1.2);
+}
+
+input[type="range"].precision-slider::-moz-range-track {
+  width: 100%;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+input[type="range"].precision-slider::-moz-range-thumb {
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  background: #f4f4f5;
+  border: 1px solid #050505;
+}
+
+/* Custom minimal scrollbars inside collapsible rail */
+.hud-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.hud-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.hud-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+}

@@ -38,10 +38,10 @@ Most "from-scratch" autograd repos stop at scalar `Value` objects and 2D XOR plo
    Implements `SGD` (Nesterov), `AdamW`, `Lion`, and **`Muon`** (*MomentUm Orthogonalized by Newton-Schulz*), using 5-step quintic Newton-Schulz matrix orthogonalization (`zeropower_via_newtonschulz5`) for 2D weight matrices with an auxiliary `AdamW` fallback for 1D biases.
 3. **Rectified Flow Matching (`vortexgrad/flow.py`)**
    Trains a sinusoidal time-conditioned residual `FlowMLP` on straight-line interpolation paths $x_t = (1 - t)x_0 + t x_1$ and samples via Euler or 2nd-order Heun ODE integration.
-4. **Zero-Friction 3D Web Observatory (`web/`)**
-   - **01 · 3D Loss Landscape Race:** Click anywhere on non-convex 3D surfaces—or inspect a **real 2D PCA loss slice** of Python-trained `FlowMLP` checkpoints—to watch `SGD`, `Nesterov`, `AdamW`, `Lion`, `Spectral-NS`, and `Muon` race live.
-   - **02 · Live Autograd DAG Pulse:** 1:1 TypeScript mirror of `vortexgrad.Tensor` animating cyan forward passes and amber backward gradient pulses $\partial \mathcal{L} / \partial x$, complete with live in-browser finite-difference gradchecks.
-   - **03 · Rectified Flow Generative Lab:** Loads real Python-trained weights (`web/public/data/vortex_artifacts.json`) and integrates live ODE trajectories in 3D space-time tubes with real-time velocity vector fields and clickable probe particles.
+4. **Zero-Friction Obsidian Mechanics Lab (`web/` — React 18, R3F & Tailwind CSS)**
+   - **01 · Loss Terrain (`LossTerrain.tsx`):** React Three Fiber topographic contour shader on Rosenbrock Valley, Beale Function, and Himmelblau's Function—click anywhere on the 3D obsidian surface to drop & race `Muon`, `AdamW`, `Lion`, and `SGD + Momentum` with a live `Log₁₀(Loss)` sparkline.
+   - **02 · Autograd DAG (`DagPulse.tsx`):** Interactive SVG computational graph (`MLP Neuron (tanh)`, `Attention Score (Q·Kᵀ)`, `MSE Loss`) with live leaf sliders, animated white forward passes, International Orange `#FF4D00` reverse-topological backward pulses, and hover local derivative rules.
+   - **03 · Flow Matching (`FlowScrubber.tsx`):** High-DPI HTML5 Canvas transporting 1,600 particles from Gaussian noise to `Two Moons`, `Swiss Roll`, and `Concentric Rings` via Euler / RK2 integration with toggleable vector fields and trajectory ribbons.
 
 ---
 
@@ -153,11 +153,10 @@ VortexGrad/
 │   ├── test_autograd.py  # Finite-difference gradcheck for all tensor ops
 │   ├── test_nn_optim.py  # Newton-Schulz orthogonality & XOR convergence
 │   └── test_flow.py      # Rectified Flow training & Chamfer distance checks
-├── web/                  # Static Three.js + TypeScript 3D Observatory
-│   ├── public/data/vortex_artifacts.json
+├── web/                  # React 18 + R3F + Tailwind CSS Obsidian Mechanics Lab
 │   └── src/
-│       ├── engine/       # TS autograd mirror, terrains, live Flow inference
-│       └── scenes/       # Three.js Loss Landscape, DAG Pulse, Flow Lab
+│       ├── math/         # Client-side surfaces, optimizers, autograd & flow ODEs
+│       └── components/   # LossTerrain.tsx, DagPulse.tsx, FlowScrubber.tsx
 └── .github/workflows/    # CI checks + 1-click GitHub Pages deployment
 ```
 
