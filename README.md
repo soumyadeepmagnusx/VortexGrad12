@@ -1,0 +1,158 @@
+# VortexGrad
+
+> **A clean, from-scratch Tensor autograd engine in NumPy powering Muon (Newton-Schulz) optimization and Rectified Flow Matching—paired with a zero-backend 3D Three.js Observatory.**
+
+[![CI](https://img.shields.io/badge/CI-Python%20%2B%20TypeScript-00f0ff?style=flat-square)](#)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](#)
+[![Three.js](https://img.shields.io/badge/3D%20Observatory-Three.js%20%2B%20TS-10b981?style=flat-square)](#)
+[![License: MIT](https://img.shields.io/badge/License-MIT-a855f7?style=flat-square)](LICENSE)
+
+---
+
+## Why VortexGrad?
+
+Most "from-scratch" autograd repos stop at scalar `Value` objects and 2D XOR plots. **VortexGrad** connects a readable, vectorized N-dimensional autograd core directly to modern deep learning primitives and an interactive 3D browser observatory that runs **100% client-side** (ready for GitHub Pages or Vercel with zero backend server):
+
+1. **Clean Reverse-Mode Tensor Autograd (`vortexgrad/tensor.py`)**
+   Full N-dimensional NumPy-backed `Tensor` with automatic unbroadcasting (`_unbroadcast`), 1D/2D/batched ND `@` matmul, slicing (`np.add.at`), `SiLU`, `GELU`, `softmax`, `log_softmax`, `cross_entropy`, `no_grad()`, and iterative topological `backward()`—verified with central finite-difference gradient checks.
+2. **Modern Optimizers Including Muon (`vortexgrad/optim.py`)**
+   Implements `SGD` (Nesterov), `AdamW`, `Lion`, and **`Muon`** (*MomentUm Orthogonalized by Newton-Schulz*), using 5-step quintic Newton-Schulz matrix orthogonalization (`zeropower_via_newtonschulz5`) for 2D weight matrices with an auxiliary `AdamW` fallback for 1D biases.
+3. **Rectified Flow Matching (`vortexgrad/flow.py`)**
+   Trains a sinusoidal time-conditioned residual `FlowMLP` on straight-line interpolation paths $x_t = (1 - t)x_0 + t x_1$ and samples via Euler or 2nd-order Heun ODE integration.
+4. **Zero-Friction 3D Web Observatory (`web/`)**
+   - **01 · 3D Loss Landscape Race:** Click anywhere on non-convex 3D surfaces—or inspect a **real 2D PCA loss slice** of Python-trained `FlowMLP` checkpoints—to watch `SGD`, `Nesterov`, `AdamW`, `Lion`, `Spectral-NS`, and `Muon` race live.
+   - **02 · Live Autograd DAG Pulse:** 1:1 TypeScript mirror of `vortexgrad.Tensor` animating cyan forward passes and amber backward gradient pulses $\partial \mathcal{L} / \partial x$, complete with live in-browser finite-difference gradchecks.
+   - **03 · Rectified Flow Generative Lab:** Loads real Python-trained weights (`web/public/data/vortex_artifacts.json`) and integrates live ODE trajectories in 3D space-time tubes with real-time velocity vector fields and clickable probe particles.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A["vortexgrad/tensor.py<br/>Reverse-Mode Tensor Engine"] --> B["vortexgrad/nn.py<br/>Linear · FlowMLP · TimeEmbed"]
+    A --> C["vortexgrad/optim.py<br/>SGD · AdamW · Lion · Muon (NS-5)"]
+    B --> D["vortexgrad/flow.py<br/>RectifiedFlow & Heun ODE"]
+    C --> D
+    D --> E["scripts/export_demo_data.py<br/>Weights + Real PCA Loss Grid"]
+    E -->|vortex_artifacts.json| F["web/ (Three.js + TypeScript)<br/>100% Static 3D Observatory"]
+```
+
+---
+
+## Quickstart
+
+### 1. Python Core & Tests
+
+```bash
+python -m venv .venv
+# Linux/macOS: source .venv/bin/activate
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
+# Run finite-difference gradchecks, Muon orthogonalization, and Flow tests
+python -m unittest discover -s tests -v
+```
+
+Train a Rectified Flow model comparing `Muon` vs `AdamW` from the CLI:
+
+```bash
+python scripts/train_flow.py --dataset vortex_spiral --steps 700
+```
+
+Re-export trained weights and the 2D PCA neural network loss landscape to the web bundle:
+
+```bash
+python scripts/export_demo_data.py
+```
+
+### 2. Minimal Code Example
+
+```python
+import numpy as np
+from vortexgrad import FlowMLP, Muon, RectifiedFlow, sample_dataset
+
+rng = np.random.default_rng(42)
+data = sample_dataset("vortex_spiral", 2048, rng=rng)
+model = FlowMLP(data_dim=2, hidden_dim=64, time_dim=16, num_layers=3)
+optimizer = Muon(model.parameters(), lr=0.025, adamw_lr=0.008, momentum=0.9)
+
+for step in range(400):
+    batch = data[rng.integers(0, len(data), size=128)]
+    optimizer.zero_grad()
+    loss = RectifiedFlow.loss(model, batch, rng=rng)
+    loss.backward()
+    optimizer.step()
+
+samples = RectifiedFlow.sample(model, rng.normal(size=(256, 2)), steps=20, method="heun")
+```
+
+### 3. Launch the 3D Web Observatory Locally
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Build static production bundle (`web/dist/`) for Vercel, Netlify, or GitHub Pages:
+
+```bash
+cd web
+npm run build
+```
+
+---
+
+## Observed Muon vs AdamW Rectified Flow Benchmark
+
+Trained in pure `vortexgrad` (`FlowMLP(hidden_dim=64, time_dim=16, num_layers=3)`, 700 steps, batch size 128, cosine LR decay):
+
+| Manifold Dataset | Muon Final Loss | AdamW Final Loss | Muon Path Straightness |
+|---|---:|---:|---:|
+| `vortex_spiral` | **1.6265** | 1.6305 | 2.7921 |
+| `two_moons` | **1.8224** | 1.8504 | 1.5468 |
+| `eight_gaussians` | **1.8892** | 1.9127 | 1.6649 |
+| `checkerboard` | **1.5963** | 1.6105 | 2.5881 |
+
+---
+
+## Repository Layout
+
+```text
+VortexGrad/
+├── vortexgrad/
+│   ├── __init__.py       # Clean public API exports
+│   ├── tensor.py         # Reverse-mode Tensor autograd + unbroadcasting
+│   ├── nn.py             # Module, Linear, activations, FlowMLP + JSON export
+│   ├── optim.py          # SGD, AdamW, Lion, Muon (Newton-Schulz 5-step)
+│   └── flow.py           # 2D manifolds, RectifiedFlow loss & Euler/Heun ODE
+├── scripts/
+│   ├── train_flow.py     # Muon vs AdamW training CLI benchmark
+│   └── export_demo_data.py
+├── tests/
+│   ├── test_autograd.py  # Finite-difference gradcheck for all tensor ops
+│   ├── test_nn_optim.py  # Newton-Schulz orthogonality & XOR convergence
+│   └── test_flow.py      # Rectified Flow training & Chamfer distance checks
+├── web/                  # Static Three.js + TypeScript 3D Observatory
+│   ├── public/data/vortex_artifacts.json
+│   └── src/
+│       ├── engine/       # TS autograd mirror, terrains, live Flow inference
+│       └── scenes/       # Three.js Loss Landscape, DAG Pulse, Flow Lab
+└── .github/workflows/    # CI checks + 1-click GitHub Pages deployment
+```
+
+---
+
+## Deploying Your Live Demo on GitHub Pages
+
+This repo ships with `.github/workflows/deploy-pages.yml` configured with `base: './'`:
+1. Push this repository to GitHub on branch `main`.
+2. Go to **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**.
+3. Your interactive 3D Observatory goes live automatically at `https://<your-username>.github.io/<repo-name>/`.
+
+---
+
+## License
+
+MIT License — see [LICENSE](LICENSE).

@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VortexGrad — 3D Autograd, Muon &amp; Rectified Flow Observatory</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <span class="brand-name">VORTEXGRAD</span>
+          <span class="brand-tag">AUTOGRAD · MUON · RECTIFIED FLOW</span>
+        </div>
+
+        <nav class="tabs" role="tablist">
+          <button class="tab-btn active" data-tab="landscape" role="tab">
+            <span class="tab-idx">01</span> 3D Loss Landscape
+          </button>
+          <button class="tab-btn" data-tab="dag" role="tab">
+            <span class="tab-idx">02</span> Autograd DAG Pulse
+          </button>
+          <button class="tab-btn" data-tab="flow" role="tab">
+            <span class="tab-idx">03</span> Rectified Flow Lab
+          </button>
+        </nav>
+
+        <div class="topbar-meta">
+          <span id="artifact-status" class="status-pill">Loading artifacts…</span>
+        </div>
+      </header>
+
+      <main class="stage">
+        <!-- 3D Viewports -->
+        <div id="viewport-landscape" class="viewport active"></div>
+        <div id="viewport-dag" class="viewport"></div>
+        <div id="viewport-flow" class="viewport"></div>
+
+        <!-- Floating Controls Dock -->
+        <aside class="dock" id="control-dock">
+          <!-- TAB 1: LANDSCAPE -->
+          <section class="panel active" data-panel="landscape">
+            <div class="panel-head">
+              <h2>Optimizer Terrain Race</h2>
+              <p id="terrain-subtitle">Click anywhere on the 3D surface to drop &amp; race optimizers.</p>
+            </div>
+
+            <label class="field">
+              <span>Surface Mode</span>
+              <select id="terrain-select">
+                <option value="saddle_cliff">Saddle Ravine + Cliff (Analytic)</option>
+                <option value="rosenbrock">Rosenbrock Banana Canyon (Analytic)</option>
+                <option value="himmelblau">Himmelblau Quad-Basin (Analytic)</option>
+                <option value="rastrigin">Rastrigin Eggcrate Traps (Analytic)</option>
+                <option value="real_pca">Real FlowMLP PCA Surface (Python)</option>
+              </select>
+            </label>
+
+            <div class="row-controls" id="analytic-lr-row">
+              <label class="field grow">
+                <span>LR Scale <strong id="lr-scale-val">1.00×</strong></span>
+                <input id="lr-scale" type="range" min="0.3" max="2.0" step="0.05" value="1.0" />
+              </label>
+            </div>
+
+            <div class="row-controls">
+              <button id="race-play" class="btn primary">Pause</button>
+              <button id="race-restart" class="btn">Restart</button>
+              <button id="race-orbit" class="btn">Auto-Orbit</button>
+            </div>
+
+            <label class="field">
+              <span>Step Scrubber <strong id="race-step-val">0 / 160</strong></span>
+              <input id="race-scrubber" type="range" min="0" max="160" step="1" value="0" />
+            </label>
+
+            <div class="subhead">Live Loss Leaderboard</div>
+            <div id="race-leaderboard" class="leaderboard"></div>
+
+            <div class="subhead">Loss Trajectory (Log-Adjusted)</div>
+            <svg id="race-sparkline" class="sparkline" viewBox="0 0 280 86"></svg>
+          </section>
+
+          <!-- TAB 2: AUTOGRAD DAG -->
+          <section class="panel" data-panel="dag">
+            <div class="panel-head">
+              <h2 id="dag-title">Live Autograd Graph</h2>
+              <p id="dag-subtitle">Cyan = forward pass · Amber = reverse-mode ∂L/∂x pulses.</p>
+            </div>
+
+            <label class="field">
+              <span>Computation Graph</span>
+              <select id="dag-preset">
+                <option value="mlp_step">2-Layer SiLU MLP + MSE</option>
+                <option value="flow_velocity">Rectified Flow Velocity Loss</option>
+                <option value="muon_ns">Muon Newton-Schulz Step</option>
+                <option value="attention_head">Scaled Dot-Product Attention</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Input Gain Perturbation <strong id="dag-gain-val">1.00×</strong></span>
+              <input id="dag-gain" type="range" min="0.4" max="1.8" step="0.05" value="1.0" />
+            </label>
+
+            <div class="row-controls">
+              <button id="dag-pulse" class="btn primary">Pulse Forward → Backward</button>
+            </div>
+
+            <div class="metrics-grid">
+              <div class="metric-card">
+                <span class="m-label">Scalar Loss</span>
+                <span class="m-val" id="dag-loss">—</span>
+              </div>
+              <div class="metric-card">
+                <span class="m-label">Finite-Diff Check</span>
+                <span class="m-val ok" id="dag-gradcheck">—</span>
+              </div>
+            </div>
+
+            <div class="subhead">Selected Tensor Inspector</div>
+            <div id="dag-inspector" class="inspector">
+              Click any node in the 3D graph to inspect its tensor data, gradient, and Jacobian rule.
+            </div>
+          </section>
+
+          <!-- TAB 3: RECTIFIED FLOW -->
+          <section class="panel" data-panel="flow">
+            <div class="panel-head">
+              <h2>Rectified Flow Matching</h2>
+              <p>Real Python-trained weights running live ODE transport in-browser. Click the slice plane to spawn probe paths.</p>
+            </div>
+
+            <label class="field">
+              <span>Target Manifold</span>
+              <select id="flow-dataset">
+                <option value="vortex_spiral">Vortex Spiral (2-Arm)</option>
+                <option value="two_moons">Two Moons</option>
+                <option value="eight_gaussians">Eight Gaussians</option>
+                <option value="checkerboard">Checkerboard</option>
+              </select>
+            </label>
+
+            <div class="field">
+              <span>Trained Checkpoint</span>
+              <div class="segmented" id="flow-opt-toggle">
+                <button class="seg-btn active" data-opt="muon">Muon (NS-5)</button>
+                <button class="seg-btn" data-opt="adamw">AdamW</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <span>Projection</span>
+              <div class="segmented" id="flow-view-toggle">
+                <button class="seg-btn active" data-view="spacetime">3D Space-Time</button>
+                <button class="seg-btn" data-view="flat2d">2D Vector Field</button>
+              </div>
+            </div>
+
+            <div class="row-controls">
+              <label class="field grow">
+                <span>ODE Steps <strong id="flow-steps-val">16</strong></span>
+                <input id="flow-steps" type="range" min="1" max="40" step="1" value="16" />
+              </label>
+              <label class="field">
+                <span>Solver</span>
+                <select id="flow-method">
+                  <option value="heun">Heun-2</option>
+                  <option value="euler">Euler-1</option>
+                </select>
+              </label>
+            </div>
+
+            <label class="field">
+              <span>Flow Time t ∈ [0, 1] <strong id="flow-t-val">1.00</strong></span>
+              <input id="flow-t" type="range" min="0" max="1" step="0.01" value="1" />
+            </label>
+
+            <div class="row-controls">
+              <button id="flow-play" class="btn primary">Pause</button>
+              <button id="flow-resample" class="btn">Resample Noise</button>
+              <button id="flow-clear-probes" class="btn">Clear Probes</button>
+            </div>
+
+            <div class="metrics-grid">
+              <div class="metric-card">
+                <span class="m-label">Chamfer Dist (t=1)</span>
+                <span class="m-val" id="flow-chamfer">—</span>
+              </div>
+              <div class="metric-card">
+                <span class="m-label">Path Straightness</span>
+                <span class="m-val" id="flow-straightness">—</span>
+              </div>
+            </div>
+
+            <div class="subhead">Python Training Loss: Muon vs AdamW</div>
+            <svg id="flow-loss-svg" class="sparkline" viewBox="0 0 280 86"></svg>
+          </section>
+        </aside>
+
+        <div class="hint-bar">
+          Drag: Orbit · Right-Drag: Pan · Scroll: Zoom · <span id="context-hint">Click 3D surface to launch race</span>
+        </div>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,186 @@
+"""Lightweight neural network building blocks built on VortexGrad Tensors."""
+
+from __future__ import annotations
+
+from typing import Iterator
+import numpy as np
+
+from .tensor import Tensor, concat, no_grad
+
+
+class Module:
+    """Base class for all neural network layers and models."""
+
+    def parameters(self) -> list[Tensor]:
+        params: list[Tensor] = []
+        seen: set[int] = set()
+        for value in self.__dict__.values():
+            for p in self._collect_params(value):
+                if id(p) not in seen:
+                    seen.add(id(p))
+                    params.append(p)
+        return params
+
+    @classmethod
+    def _collect_params(cls, obj: object) -> Iterator[Tensor]:
+        if isinstance(obj, Tensor):
+            if obj.requires_grad:
+                yield obj
+        elif isinstance(obj, Module):
+            yield from obj.parameters()
+        elif isinstance(obj, (list, tuple)):
+            for item in obj:
+                yield from cls._collect_params(item)
+        elif isinstance(obj, dict):
+            for item in obj.values():
+                yield from cls._collect_params(item)
+
+    def zero_grad(self) -> None:
+        for p in self.parameters():
+            p.zero_grad()
+
+    def state_dict(self) -> dict[str, np.ndarray]:
+        return {f"p{i}": p.data.copy() for i, p in enumerate(self.parameters())}
+
+    def load_state_dict(self, state: dict[str, np.ndarray]) -> None:
+        params = self.parameters()
+        if len(state) != len(params):
+            raise ValueError(f"Expected {len(params)} tensors, got {len(state)}.")
+        with no_grad():
+            for i, p in enumerate(params):
+                key = f"p{i}"
+                if key not in state:
+                    raise KeyError(f"Missing parameter key '{key}'.")
+                arr = np.asarray(state[key], dtype=p.data.dtype)
+                if arr.shape != p.shape:
+                    raise ValueError(f"Shape mismatch for '{key}': expected {p.shape}, got {arr.shape}.")
+                p.data[...] = arr
+
+
+class Linear(Module):
+    """Affine transformation y = x @ W.T + b with Kaiming-style initialization."""
+
+    def __init__(
+        self,
+        in_features: int,
+        out_features: int,
+        bias: bool = True,
+        *,
+        rng: np.random.Generator | None = None,
+        label: str = "",
+    ) -> None:
+        gen = rng if rng is not None else np.random.default_rng()
+        scale = np.sqrt(2.0 / in_features)
+        w_data = gen.normal(0.0, scale, size=(out_features, in_features))
+        self.weight = Tensor(w_data, requires_grad=True, label=f"{label}.W" if label else "W")
+        self.bias = (
+            Tensor(np.zeros(out_features), requires_grad=True, label=f"{label}.b" if label else "b")
+            if bias
+            else None
+        )
+
+    def __call__(self, x: Tensor) -> Tensor:
+        out = x @ self.weight.T
+        return out + self.bias if self.bias is not None else out
+
+
+class SiLU(Module):
+    def __call__(self, x: Tensor) -> Tensor:
+        return x.silu()
+
+
+class GELU(Module):
+    def __call__(self, x: Tensor) -> Tensor:
+        return x.gelu()
+
+
+class Tanh(Module):
+    def __call__(self, x: Tensor) -> Tensor:
+        return x.tanh()
+
+
+class ReLU(Module):
+    def __call__(self, x: Tensor) -> Tensor:
+        return x.relu()
+
+
+class Sequential(Module):
+    """Sequential container that chains modules in order."""
+
+    def __init__(self, *layers: Module) -> None:
+        self.layers = list(layers)
+
+    def __call__(self, x: Tensor) -> Tensor:
+        for layer in self.layers:
+            x = layer(x)
+        return x
+
+
+class SinusoidalTimeEmbedding(Module):
+    """Fixed Fourier time embedding mapping t in [0, 1] to (B, dim)."""
+
+    def __init__(self, dim: int, max_freq: float = 8.0) -> None:
+        if dim % 2 != 0:
+            raise ValueError("SinusoidalTimeEmbedding dim must be even.")
+        self.dim = dim
+        half = dim // 2
+        self.freqs = np.geomspace(1.0, max_freq, num=half) * np.pi
+
+    def __call__(self, t: Tensor) -> Tensor:
+        t_col = t.reshape(-1, 1)
+        angles = t_col * Tensor(self.freqs[None, :], requires_grad=False, dtype=t.data.dtype)
+        return concat([angles.sin(), angles.cos()], axis=-1)
+
+
+class FlowMLP(Module):
+    """Time-conditioned residual MLP predicting velocity v_theta(x_t, t) for Rectified Flow."""
+
+    def __init__(
+        self,
+        data_dim: int = 2,
+        hidden_dim: int = 64,
+        time_dim: int = 16,
+        num_layers: int = 3,
+        seed: int = 42,
+    ) -> None:
+        if num_layers < 2:
+            raise ValueError("num_layers must be at least 2.")
+        rng = np.random.default_rng(seed)
+        self.data_dim = data_dim
+        self.hidden_dim = hidden_dim
+        self.time_dim = time_dim
+        self.time_embed = SinusoidalTimeEmbedding(time_dim)
+
+        self.in_proj = Linear(data_dim + time_dim, hidden_dim, rng=rng, label="in_proj")
+        self.hidden_layers = [
+            Linear(hidden_dim, hidden_dim, rng=rng, label=f"block_{i}")
+            for i in range(num_layers - 1)
+        ]
+        self.out_proj = Linear(hidden_dim, data_dim, rng=rng, label="out_proj")
+        # Near-zero output init stabilizes early rectified flow vector fields.
+        self.out_proj.weight.data *= 0.1
+
+    def __call__(self, x: Tensor, t: Tensor) -> Tensor:
+        t_feat = self.time_embed(t)
+        h = self.in_proj(concat([x, t_feat], axis=-1)).silu()
+        for layer in self.hidden_layers:
+            h = h + layer(h).silu()
+        return self.out_proj(h)
+
+    def export_json_weights(self) -> dict[str, object]:
+        """Export architecture + float weights for zero-backend browser inference."""
+        def _serialize_linear(layer: Linear) -> dict[str, object]:
+            return {
+                "w": np.round(layer.weight.data, 6).tolist(),
+                "b": np.round(layer.bias.data, 6).tolist() if layer.bias is not None else None,
+            }
+
+        return {
+            "data_dim": self.data_dim,
+            "hidden_dim": self.hidden_dim,
+            "time_dim": self.time_dim,
+            "freqs": np.round(self.time_embed.freqs, 6).tolist(),
+            "in_proj": _serialize_linear(self.in_proj),
+            "hidden_layers": [_serialize_linear(layer) for layer in self.hidden_layers],
+            "out_proj": _serialize_linear(self.out_proj),
+        }

@@ -1,0 +1,234 @@
+"""Optimizers for VortexGrad: SGD, AdamW, Lion, and Muon (Newton-Schulz orthogonalized)."""
+
+from __future__ import annotations
+
+from typing import Iterable
+import numpy as np
+
+from .tensor import Tensor
+
+
+def zeropower_via_newtonschulz5(G: np.ndarray, steps: int = 5) -> np.ndarray:
+    """Orthogonalize a 2D gradient matrix via 5 quintic Newton-Schulz iterations.
+
+    Approximates the polar factor U @ V.T of G = U @ S @ V.T without computing an SVD.
+    """
+    if G.ndim != 2:
+        raise ValueError(f"Expected 2D matrix for Newton-Schulz, got shape {G.shape}.")
+
+    a, b, c = 3.4445, -4.7750, 2.0315
+    X = G.astype(np.float64, copy=True)
+    transposed = X.shape[0] > X.shape[1]
+    if transposed:
+        X = X.T
+
+    norm = float(np.linalg.norm(X))
+    if norm < 1e-12:
+        return np.zeros_like(G)
+    X /= norm
+
+    for _ in range(steps):
+        A = X @ X.T
+        B = b * A + c * (A @ A)
+        X = a * X + B @ X
+
+    if transposed:
+        X = X.T
+    return X.astype(G.dtype, copy=False)
+
+
+class Optimizer:
+    """Base optimizer tracking trainable Tensors."""
+
+    def __init__(self, params: Iterable[Tensor]) -> None:
+        self.params: list[Tensor] = [p for p in params if p.requires_grad]
+
+    def zero_grad(self) -> None:
+        for p in self.params:
+            p.zero_grad()
+
+    def step(self) -> None:
+        raise NotImplementedError
+
+
+class SGD(Optimizer):
+    """Stochastic Gradient Descent with optional classical/Nesterov momentum and weight decay."""
+
+    def __init__(
+        self,
+        params: Iterable[Tensor],
+        lr: float = 1e-2,
+        momentum: float = 0.0,
+        weight_decay: float = 0.0,
+        nesterov: bool = False,
+    ) -> None:
+        super().__init__(params)
+        self.lr = lr
+        self.momentum = momentum
+        self.weight_decay = weight_decay
+        self.nesterov = nesterov
+        self._buf: dict[int, np.ndarray] = {}
+
+    def step(self) -> None:
+        for p in self.params:
+            if p.grad is None:
+                continue
+            g = p.grad
+            if self.weight_decay != 0.0:
+                g = g + self.weight_decay * p.data
+            if self.momentum != 0.0:
+                pid = id(p)
+                buf = self._buf.get(pid)
+                if buf is None:
+                    buf = np.array(g, copy=True)
+                else:
+                    buf = self.momentum * buf + g
+                self._buf[pid] = buf
+                update = g + self.momentum * buf if self.nesterov else buf
+            else:
+                update = g
+            p.data -= self.lr * update
+
+
+class AdamW(Optimizer):
+    """Adam with decoupled weight decay."""
+
+    def __init__(
+        self,
+        params: Iterable[Tensor],
+        lr: float = 1e-3,
+        betas: tuple[float, float] = (0.9, 0.999),
+        eps: float = 1e-8,
+        weight_decay: float = 1e-2,
+    ) -> None:
+        super().__init__(params)
+        self.lr = lr
+        self.beta1, self.beta2 = betas
+        self.eps = eps
+        self.weight_decay = weight_decay
+        self._t = 0
+        self._m: dict[int, np.ndarray] = {}
+        self._v: dict[int, np.ndarray] = {}
+
+    def step(self) -> None:
+        self._t += 1
+        bc1 = 1.0 - self.beta1 ** self._t
+        bc2 = 1.0 - self.beta2 ** self._t
+
+        for p in self.params:
+            if p.grad is None:
+                continue
+            if self.weight_decay != 0.0:
+                p.data *= 1.0 - self.lr * self.weight_decay
+            pid = id(p)
+            g = p.grad
+            m = self._m.get(pid)
+            v = self._v.get(pid)
+            if m is None:
+                m = np.zeros_like(p.data)
+                v = np.zeros_like(p.data)
+            m = self.beta1 * m + (1.0 - self.beta1) * g
+            v = self.beta2 * v + (1.0 - self.beta2) * (g * g)
+            self._m[pid] = m
+            self._v[pid] = v
+
+            m_hat = m / bc1
+            v_hat = v / bc2
+            p.data -= self.lr * m_hat / (np.sqrt(v_hat) + self.eps)
+
+
+class Lion(Optimizer):
+    """EvoLved Sign Momentum optimizer (Chen et al., 2023)."""
+
+    def __init__(
+        self,
+        params: Iterable[Tensor],
+        lr: float = 1e-4,
+        betas: tuple[float, float] = (0.9, 0.99),
+        weight_decay: float = 1e-2,
+    ) -> None:
+        super().__init__(params)
+        self.lr = lr
+        self.beta1, self.beta2 = betas
+        self.weight_decay = weight_decay
+        self._m: dict[int, np.ndarray] = {}
+
+    def step(self) -> None:
+        for p in self.params:
+            if p.grad is None:
+                continue
+            if self.weight_decay != 0.0:
+                p.data *= 1.0 - self.lr * self.weight_decay
+            pid = id(p)
+            g = p.grad
+            m = self._m.get(pid)
+            if m is None:
+                m = np.zeros_like(p.data)
+            update = self.beta1 * m + (1.0 - self.beta1) * g
+            p.data -= self.lr * np.sign(update)
+            self._m[pid] = self.beta2 * m + (1.0 - self.beta2) * g
+
+
+class Muon(Optimizer):
+    """MomentUm Orthogonalized by Newton-schulz (Jordan et al., 2024/2025).
+
+    Applies orthogonalized Nesterov momentum to 2D weight matrices and falls back
+    to an auxiliary AdamW step for 1D biases and vector parameters.
+    """
+
+    def __init__(
+        self,
+        params: Iterable[Tensor],
+        lr: float = 2e-2,
+        momentum: float = 0.95,
+        nesterov: bool = True,
+        ns_steps: int = 5,
+        weight_decay: float = 0.0,
+        adamw_lr: float = 3e-3,
+        adamw_betas: tuple[float, float] = (0.9, 0.95),
+        adamw_eps: float = 1e-8,
+    ) -> None:
+        all_params = [p for p in params if p.requires_grad]
+        super().__init__(all_params)
+        self.matrix_params = [p for p in all_params if p.ndim == 2]
+        self.vector_params = [p for p in all_params if p.ndim != 2]
+        self.lr = lr
+        self.momentum = momentum
+        self.nesterov = nesterov
+        self.ns_steps = ns_steps
+        self.weight_decay = weight_decay
+        self._buf: dict[int, np.ndarray] = {}
+        self._aux_adamw = (
+            AdamW(
+                self.vector_params,
+                lr=adamw_lr,
+                betas=adamw_betas,
+                eps=adamw_eps,
+                weight_decay=weight_decay,
+            )
+            if self.vector_params
+            else None
+        )
+
+    def step(self) -> None:
+        for p in self.matrix_params:
+            if p.grad is None:
+                continue
+            if self.weight_decay != 0.0:
+                p.data *= 1.0 - self.lr * self.weight_decay
+            pid = id(p)
+            g = p.grad
+            buf = self._buf.get(pid)
+            if buf is None:
+                buf = np.array(g, copy=True)
+            else:
+                buf = self.momentum * buf + g
+            self._buf[pid] = buf
+
+            update = g + self.momentum * buf if self.nesterov else buf
+            ortho = zeropower_via_newtonschulz5(update, steps=self.ns_steps)
+            rms_scale = max(1.0, p.shape[0] / p.shape[1]) ** 0.5
+            p.data -= self.lr * rms_scale * ortho
+
+        if self._aux_adamw is not None:
+            self._aux_adamw.step()
