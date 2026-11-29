@@ -146,9 +146,9 @@ VortexGrad/
 
 ## Deploying Your Live Demo on GitHub Pages
 
-This repo ships with `.github/workflows/deploy-pages.yml` configured with `base: './'`:
+This repo ships with [deploy-pages.yml](.github/workflows/deploy-pages.yml) configured with `base: './'`, automatically publishing `web/dist/` to the `gh-pages` branch on every push to `main`:
 1. Push this repository to GitHub on branch `main`.
-2. Go to **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**.
+2. Go to **Settings → Pages → Build and deployment → Source** and select **Deploy from a branch** → **`gh-pages`** / **`/ (root)`**.
 3. Your interactive 3D Observatory goes live automatically at `https://<your-username>.github.io/<repo-name>/`.
 
 ---
