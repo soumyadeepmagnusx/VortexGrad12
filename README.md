@@ -2,10 +2,29 @@
 
 > **A clean, from-scratch Tensor autograd engine in NumPy powering Muon (Newton-Schulz) optimization and Rectified Flow Matching—paired with a zero-backend 3D Three.js Observatory.**
 
-[![CI](https://img.shields.io/badge/CI-Python%20%2B%20TypeScript-00f0ff?style=flat-square)](#)
+[![CI](https://github.com/soumyadeepmagnusx/VortexGrad12/actions/workflows/ci.yml/badge.svg)](https://github.com/soumyadeepmagnusx/VortexGrad12/actions/workflows/ci.yml)
+[![Deploy Observatory](https://github.com/soumyadeepmagnusx/VortexGrad12/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/soumyadeepmagnusx/VortexGrad12/actions/workflows/deploy-pages.yml)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](#)
 [![Three.js](https://img.shields.io/badge/3D%20Observatory-Three.js%20%2B%20TS-10b981?style=flat-square)](#)
 [![License: MIT](https://img.shields.io/badge/License-MIT-a855f7?style=flat-square)](LICENSE)
+
+---
+
+## Try the Live Prototype Directly
+
+| Access Method | Direct Launch | Notes |
+|---|---|---|
+| **Live 3D Observatory (GitHub Pages)** | [**Launch Live Demo →**](https://soumyadeepmagnusx.github.io/VortexGrad12/) | Static WebGL app auto-published from `gh-pages` *(enable `gh-pages` branch in Repo Settings → Pages)* |
+| **Instant Browser IDE (StackBlitz)** | [**Open in StackBlitz →**](https://stackblitz.com/github/soumyadeepmagnusx/VortexGrad12/tree/main/web) | Zero setup—boots Vite + Three.js directly in your browser |
+| **Cloud Environment (Codespaces)** | [**Launch Codespace →**](https://github.com/codespaces/new?hide_repo_select=true&ref=main&repo=soumyadeepmagnusx/VortexGrad12) | Full Python + Node environment; auto-runs `npm run dev` on port `5173` |
+| **One-Click Cloud Host (Vercel)** | [**Deploy to Vercel →**](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fsoumyadeepmagnusx%2FVortexGrad12&root-directory=web) | Clones & hosts `web/` on a public HTTPS URL |
+
+**Or run locally in two commands:**
+
+```bash
+git clone https://github.com/soumyadeepmagnusx/VortexGrad12.git
+cd VortexGrad12 && python scripts/launch_observatory.py
+```
 
 ---
 
