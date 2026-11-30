@@ -305,11 +305,13 @@ export function LossTerrain({
     });
   }, [trajectories, step, enabled]);
 
+  const startEval = useMemo(() => surface.eval(startPt[0], startPt[1]), [surface, startPt]);
+  const startGradNorm = useMemo(() => Math.hypot(startEval.gx, startEval.gy), [startEval]);
+
   const startMarkerPos = useMemo(() => {
-    const { loss } = surface.eval(startPt[0], startPt[1]);
-    const [wx, wy, wz] = domainToWorld(startPt[0], startPt[1], loss, surface);
+    const [wx, wy, wz] = domainToWorld(startPt[0], startPt[1], startEval.loss, surface);
     return [wx, wy + 0.02, wz] as [number, number, number];
-  }, [surface, startPt]);
+  }, [surface, startPt, startEval]);
 
   return (
     <div className="relative h-full w-full bg-[#050505]">
@@ -371,11 +373,21 @@ export function LossTerrain({
               <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#71717A]">
                 01 // LOSS TERRAIN
               </span>
-              <span className="font-mono text-[10px] text-[#71717A] tabular-nums">
-                ({startPt[0].toFixed(2)}, {startPt[1].toFixed(2)})
-              </span>
+              <button
+                onClick={() => {
+                  setStartPt(surface.defaultStart);
+                  setStep(0);
+                }}
+                title="Reset drop coordinate to surface default"
+                className="font-mono text-[10px] text-[#A1A1AA] transition hover:text-white tabular-nums"
+              >
+                ({startPt[0].toFixed(2)}, {startPt[1].toFixed(2)}) ↺
+              </button>
             </div>
-            <p className="mt-1 font-mono text-[11px] text-[#A1A1AA]">{surface.formula}</p>
+            <p className="mt-1 font-mono text-[10.5px] text-[#A1A1AA]">{surface.formula}</p>
+            <div className="mt-1 font-mono text-[10px] text-[#71717A] tabular-nums">
+              ‖∇f(x₀, y₀)‖₂ = <span className="text-[#F4F4F5]">{startGradNorm.toFixed(3)}</span>
+            </div>
           </div>
 
           <div className="flex flex-col gap-1.5">
