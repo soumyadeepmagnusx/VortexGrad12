@@ -70,11 +70,41 @@ export function App() {
     setStepSignal((s) => s + 1);
   };
 
-  const handleReset = () => {
+  const handleReset = useCallback(() => {
     setScrubStep(null);
     setResetSignal((r) => r + 1);
     setPlaying(true);
-  };
+  }, []);
+
+  // Global keyboard shortcuts for instrument ergonomics
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        setScrubStep(null);
+        setPlaying((p) => !p);
+      } else if (e.key === "r" || e.key === "R") {
+        handleReset();
+      } else if (e.key === "1") {
+        handleModeSwitch("terrain");
+      } else if (e.key === "2") {
+        handleModeSwitch("dag");
+      } else if (e.key === "3") {
+        handleModeSwitch("flow");
+      } else if (e.key === "h" || e.key === "H") {
+        setRailOpen((o) => !o);
+      } else if (e.key === "[") {
+        handleStep(-1);
+      } else if (e.key === "]") {
+        handleStep(1);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleReset]);
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-[#050505] text-[#F4F4F5]">
@@ -247,6 +277,11 @@ export function App() {
             </button>
           ))}
         </div>
+      </div>
+
+      {/* Subtle Keyboard Legend */}
+      <div className="pointer-events-none absolute bottom-4 right-4 z-10 hidden font-mono text-[9.5px] tracking-[0.06em] text-[#52525B] lg:block">
+        SPACE PLAY · R RESET · [ ] STEP · 1-3 MODE · H RAIL
       </div>
     </div>
   );
