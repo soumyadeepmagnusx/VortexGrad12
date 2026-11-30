@@ -5,7 +5,22 @@ from __future__ import annotations
 import unittest
 import numpy as np
 
-from vortexgrad import AdamW, Linear, Lion, Muon, SGD, Sequential, SiLU, Tensor, mse_loss, zeropower_via_newtonschulz5
+from vortexgrad import (
+    AdamW,
+    LayerNorm,
+    Linear,
+    Lion,
+    Muon,
+    RMSNorm,
+    SGD,
+    ScaledDotProductAttention,
+    Sequential,
+    SiLU,
+    Tensor,
+    mse_loss,
+    zeropower_via_newtonschulz5,
+)
+from tests.test_autograd import assert_gradcheck
 
 
 class TestNNAndOptimizers(unittest.TestCase):
@@ -52,6 +67,20 @@ class TestNNAndOptimizers(unittest.TestCase):
                 final_loss = loss.item()
             self.assertLess(final_loss, 0.02, msg=f"{name} failed to converge (loss={final_loss:.4f})")
             self.assertLess(final_loss, init_loss * 0.1)
+
+    def test_norms_and_attention_gradcheck(self) -> None:
+        rng = np.random.default_rng(17)
+        x = Tensor(rng.normal(size=(2, 4, 6)), requires_grad=True)
+        ln = LayerNorm(6)
+        rms = RMSNorm(6)
+        assert_gradcheck(self, lambda: ln(x).sum(), [x, ln.weight, ln.bias])
+        assert_gradcheck(self, lambda: rms(x).sum(), [x, rms.weight])
+
+        q = Tensor(rng.normal(size=(2, 3, 4)), requires_grad=True)
+        k = Tensor(rng.normal(size=(2, 3, 4)), requires_grad=True)
+        v = Tensor(rng.normal(size=(2, 3, 4)), requires_grad=True)
+        attn = ScaledDotProductAttention()
+        assert_gradcheck(self, lambda: attn(q, k, v, causal=True).sum(), [q, k, v])
 
 
 if __name__ == "__main__":

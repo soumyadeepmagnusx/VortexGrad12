@@ -104,6 +104,51 @@ class ReLU(Module):
         return x.relu()
 
 
+class LayerNorm(Module):
+    """Standard Layer Normalization over the trailing feature dimension."""
+
+    def __init__(self, dim: int, eps: float = 1e-5) -> None:
+        self.dim = dim
+        self.eps = eps
+        self.weight = Tensor(np.ones(dim), requires_grad=True, label="ln.gamma")
+        self.bias = Tensor(np.zeros(dim), requires_grad=True, label="ln.beta")
+
+    def __call__(self, x: Tensor) -> Tensor:
+        mean = x.mean(axis=-1, keepdims=True)
+        centered = x - mean
+        var = (centered * centered).mean(axis=-1, keepdims=True)
+        normed = centered * ((var + self.eps) ** -0.5)
+        return normed * self.weight + self.bias
+
+
+class RMSNorm(Module):
+    """Root Mean Square Layer Normalization used in modern Transformer blocks."""
+
+    def __init__(self, dim: int, eps: float = 1e-6) -> None:
+        self.dim = dim
+        self.eps = eps
+        self.weight = Tensor(np.ones(dim), requires_grad=True, label="rms.gamma")
+
+    def __call__(self, x: Tensor) -> Tensor:
+        inv_rms = ((x * x).mean(axis=-1, keepdims=True) + self.eps) ** -0.5
+        return x * inv_rms * self.weight
+
+
+class ScaledDotProductAttention(Module):
+    """Differentiable scaled dot-product attention with optional causal masking."""
+
+    def __call__(self, q: Tensor, k: Tensor, v: Tensor, *, causal: bool = False) -> Tensor:
+        d_k = float(q.shape[-1])
+        perm = tuple(range(k.ndim - 2)) + (k.ndim - 1, k.ndim - 2)
+        scores = (q @ k.transpose(perm)) * (d_k ** -0.5)
+        if causal:
+            t_q, t_k = scores.shape[-2], scores.shape[-1]
+            mask = np.triu(np.full((t_q, t_k), -1e9, dtype=scores.dtype), k=1)
+            scores = scores + mask
+        weights = scores.softmax(axis=-1)
+        return weights @ v
+
+
 class Sequential(Module):
     """Sequential container that chains modules in order."""
 
