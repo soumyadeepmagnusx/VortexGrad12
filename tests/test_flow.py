@@ -5,7 +5,7 @@ from __future__ import annotations
 import unittest
 import numpy as np
 
-from vortexgrad import FlowMLP, Muon, RectifiedFlow, sample_dataset
+from vortexgrad import CosineAnnealingLR, FlowMLP, Muon, RectifiedFlow, sample_dataset
 
 
 class TestRectifiedFlow(unittest.TestCase):
@@ -13,21 +13,18 @@ class TestRectifiedFlow(unittest.TestCase):
         rng = np.random.default_rng(101)
         data = sample_dataset("two_moons", 2048, rng=rng)
         model = FlowMLP(data_dim=2, hidden_dim=48, time_dim=16, num_layers=3, seed=101)
-        base_lr = 0.025
-        opt = Muon(model.parameters(), lr=base_lr, adamw_lr=0.008, momentum=0.9)
+        opt = Muon(model.parameters(), lr=0.025, adamw_lr=0.008, momentum=0.9)
+        steps = 480
+        scheduler = CosineAnnealingLR(opt, total_steps=steps, min_lr_ratio=0.1)
 
         losses: list[float] = []
-        steps = 480
-        for step in range(steps):
-            cos = 0.5 * (1.0 + np.cos(np.pi * step / steps))
-            opt.lr = base_lr * (0.1 + 0.9 * cos)
-            if opt._aux_adamw is not None:
-                opt._aux_adamw.lr = 0.008 * (0.1 + 0.9 * cos)
+        for _ in range(steps):
             idx = rng.integers(0, len(data), size=128)
             opt.zero_grad()
             loss = RectifiedFlow.loss(model, data[idx], rng=rng)
             loss.backward()
             opt.step()
+            scheduler.step()
             losses.append(loss.item())
 
         self.assertLess(np.mean(losses[-25:]), np.mean(losses[:10]) * 0.78)

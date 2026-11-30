@@ -15,7 +15,16 @@ from .nn import (
     SinusoidalTimeEmbedding,
     Tanh,
 )
-from .optim import AdamW, Lion, Muon, Optimizer, SGD, zeropower_via_newtonschulz5
+from .optim import (
+    AdamW,
+    CosineAnnealingLR,
+    Lion,
+    Muon,
+    Optimizer,
+    SGD,
+    clip_grad_norm_,
+    zeropower_via_newtonschulz5,
+)
 from .flow import RectifiedFlow, sample_dataset
 
 __all__ = [
@@ -43,6 +52,8 @@ __all__ = [
     "AdamW",
     "Lion",
     "Muon",
+    "CosineAnnealingLR",
+    "clip_grad_norm_",
     "zeropower_via_newtonschulz5",
     "RectifiedFlow",
     "sample_dataset",

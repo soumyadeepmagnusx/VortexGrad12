@@ -10,7 +10,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from vortexgrad import AdamW, FlowMLP, Muon, RectifiedFlow, sample_dataset
+from vortexgrad import AdamW, CosineAnnealingLR, FlowMLP, Muon, RectifiedFlow, sample_dataset
 from vortexgrad.flow import DatasetName
 
 
@@ -26,31 +26,22 @@ def train_model(
     data = sample_dataset(dataset, 4096, rng=rng)
     model = FlowMLP(data_dim=2, hidden_dim=hidden_dim, time_dim=16, num_layers=3, seed=seed)
 
-    base_muon_lr = 0.025
-    base_adam_lr = 0.008
     if optimizer_name == "muon":
-        opt = Muon(model.parameters(), lr=base_muon_lr, adamw_lr=base_adam_lr, momentum=0.9)
+        opt = Muon(model.parameters(), lr=0.025, adamw_lr=0.008, momentum=0.9)
     elif optimizer_name == "adamw":
-        opt = AdamW(model.parameters(), lr=base_adam_lr, weight_decay=1e-4)
+        opt = AdamW(model.parameters(), lr=0.008, weight_decay=1e-4)
     else:
         raise ValueError(f"Unsupported optimizer '{optimizer_name}'")
 
+    scheduler = CosineAnnealingLR(opt, total_steps=steps, min_lr_ratio=0.08)
     history: list[float] = []
-    for step in range(steps):
-        cos = 0.5 * (1.0 + np.cos(np.pi * step / steps))
-        decay = 0.08 + 0.92 * cos
-        if isinstance(opt, Muon):
-            opt.lr = base_muon_lr * decay
-            if opt._aux_adamw is not None:
-                opt._aux_adamw.lr = base_adam_lr * decay
-        else:
-            opt.lr = base_adam_lr * decay
-
+    for _ in range(steps):
         idx = rng.integers(0, len(data), size=batch_size)
         opt.zero_grad()
         loss = RectifiedFlow.loss(model, data[idx], rng=rng)
         loss.backward()
         opt.step()
+        scheduler.step()
         history.append(round(loss.item(), 5))
     return model, history
 

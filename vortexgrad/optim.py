@@ -232,3 +232,46 @@ class Muon(Optimizer):
 
         if self._aux_adamw is not None:
             self._aux_adamw.step()
+
+
+def clip_grad_norm_(params: Iterable[Tensor], max_norm: float) -> float:
+    """Clip global gradient L2 norm across `params` in-place; returns original norm."""
+    if max_norm <= 0:
+        raise ValueError("max_norm must be positive.")
+    grads = [p.grad for p in params if p.requires_grad and p.grad is not None]
+    if not grads:
+        return 0.0
+    total_norm = float(np.sqrt(sum(float(np.sum(g * g)) for g in grads)))
+    if total_norm > max_norm:
+        scale = max_norm / (total_norm + 1e-12)
+        for g in grads:
+            g *= scale
+    return total_norm
+
+
+class CosineAnnealingLR:
+    """Cosine learning rate schedule supporting standard optimizers and Muon auxiliary AdamW."""
+
+    def __init__(self, optimizer: Optimizer, total_steps: int, min_lr_ratio: float = 0.08) -> None:
+        if total_steps < 1:
+            raise ValueError("total_steps must be >= 1.")
+        self.optimizer = optimizer
+        self.total_steps = total_steps
+        self.min_lr_ratio = min_lr_ratio
+        self.base_lr = float(getattr(optimizer, "lr"))
+        self.aux_base_lr = (
+            float(optimizer._aux_adamw.lr)
+            if isinstance(optimizer, Muon) and optimizer._aux_adamw is not None
+            else None
+        )
+        self.current_step = 0
+
+    def step(self) -> float:
+        self.current_step = min(self.current_step + 1, self.total_steps)
+        cos = 0.5 * (1.0 + float(np.cos(np.pi * self.current_step / self.total_steps)))
+        factor = self.min_lr_ratio + (1.0 - self.min_lr_ratio) * cos
+        new_lr = self.base_lr * factor
+        setattr(self.optimizer, "lr", new_lr)
+        if isinstance(self.optimizer, Muon) and self.optimizer._aux_adamw is not None and self.aux_base_lr is not None:
+            self.optimizer._aux_adamw.lr = self.aux_base_lr * factor
+        return new_lr
