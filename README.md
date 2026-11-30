@@ -39,7 +39,7 @@ Most "from-scratch" autograd repos stop at scalar `Value` objects and 2D XOR plo
 3. **Rectified Flow Matching (`vortexgrad/flow.py`)**
    Trains a sinusoidal time-conditioned residual `FlowMLP` on straight-line interpolation paths $x_t = (1 - t)x_0 + t x_1$ and samples via Euler or 2nd-order Heun ODE integration.
 4. **Zero-Friction Obsidian Mechanics Lab (`web/` — React 18, R3F & Tailwind CSS)**
-   - **01 · Loss Terrain (`LossTerrain.tsx`):** React Three Fiber topographic contour shader on Rosenbrock Valley, Beale Function, and Himmelblau's Function—click anywhere on the 3D obsidian surface to drop & race `Muon`, `AdamW`, `Lion`, and `SGD + Momentum` with a live `Log₁₀(Loss)` sparkline.
+   - **01 · Loss Terrain (`LossTerrain.tsx`):** React Three Fiber topographic contour shader on Rosenbrock Valley, Beale Function, Himmelblau's Function, and Saddle Ravine—click anywhere on the 3D obsidian surface to drop & race `Muon`, `AdamW`, `Lion`, and `SGD + Momentum` with a live `Log₁₀(Loss)` sparkline.
    - **02 · Autograd DAG (`DagPulse.tsx`):** Interactive SVG computational graph (`MLP Neuron (tanh)`, `Attention Score (Q·Kᵀ)`, `MSE Loss`) with live leaf sliders, animated white forward passes, International Orange `#FF4D00` reverse-topological backward pulses, and hover local derivative rules.
    - **03 · Flow Matching (`FlowScrubber.tsx`):** High-DPI HTML5 Canvas transporting 1,600 particles from Gaussian noise to `Two Moons`, `Swiss Roll`, and `Concentric Rings` via Euler / RK2 integration with toggleable vector fields and trajectory ribbons.
 
@@ -73,10 +73,11 @@ pip install -r requirements.txt
 python -m unittest discover -s tests -v
 ```
 
-Train a Rectified Flow model comparing `Muon` vs `AdamW` from the CLI:
+Train a Rectified Flow model comparing `Muon` vs `AdamW` from the CLI, or run the full optimizer suite benchmark:
 
 ```bash
 python scripts/train_flow.py --dataset vortex_spiral --steps 700
+python scripts/benchmark_optimizers.py
 ```
 
 Re-export trained weights and the 2D PCA neural network loss landscape to the web bundle:
@@ -121,6 +122,8 @@ cd web
 npm run build
 ```
 
+**Obsidian Lab Keyboard Shortcuts:** `Space` (Play/Pause) · `R` (Reset) · `[` / `]` (Step Back/Forward) · `1`–`3` (Switch Lab Mode) · `H` (Toggle Inspector Rail).
+
 ---
 
 ## Observed Muon vs AdamW Rectified Flow Benchmark
@@ -143,16 +146,19 @@ VortexGrad/
 ├── vortexgrad/
 │   ├── __init__.py       # Clean public API exports
 │   ├── tensor.py         # Reverse-mode Tensor autograd + unbroadcasting
-│   ├── nn.py             # Module, Linear, activations, FlowMLP + JSON export
-│   ├── optim.py          # SGD, AdamW, Lion, Muon (Newton-Schulz 5-step)
+│   ├── nn.py             # Module, Linear, LayerNorm, RMSNorm, Attention, FlowMLP
+│   ├── optim.py          # SGD, AdamW, Lion, Muon (NS-5), CosineAnnealingLR, clip_grad_norm_
 │   └── flow.py           # 2D manifolds, RectifiedFlow loss & Euler/Heun ODE
 ├── scripts/
 │   ├── train_flow.py     # Muon vs AdamW training CLI benchmark
+│   ├── benchmark_optimizers.py
+│   ├── launch_observatory.py
 │   └── export_demo_data.py
 ├── tests/
 │   ├── test_autograd.py  # Finite-difference gradcheck for all tensor ops
-│   ├── test_nn_optim.py  # Newton-Schulz orthogonality & XOR convergence
-│   └── test_flow.py      # Rectified Flow training & Chamfer distance checks
+│   ├── test_nn_optim.py  # Newton-Schulz, LayerNorm/Attention gradchecks, XOR
+│   ├── test_flow.py      # Rectified Flow training & Chamfer distance checks
+│   └── test_edge_cases.py # Error guards, no_grad(), state_dict, clipping & LR
 ├── web/                  # React 18 + R3F + Tailwind CSS Obsidian Mechanics Lab
 │   └── src/
 │       ├── math/         # Client-side surfaces, optimizers, autograd & flow ODEs
