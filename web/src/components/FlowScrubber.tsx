@@ -36,6 +36,7 @@ export function FlowScrubber({
   const [odeSteps, setOdeSteps] = useState<number>(40);
   const [showVectorField, setShowVectorField] = useState<boolean>(true);
   const [showTrajectories, setShowTrajectories] = useState<boolean>(true);
+  const [showTargetGhost, setShowTargetGhost] = useState<boolean>(false);
   const [t, setT] = useState<number>(0.0);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -142,6 +143,19 @@ export function FlowScrubber({
     ctx.lineTo(centerX, centerY + scale * 2.5);
     ctx.stroke();
 
+    // 0. Optional target manifold ghost points
+    if (showTargetGhost) {
+      ctx.fillStyle = "rgba(161, 161, 170, 0.28)";
+      const m = sim.anchors.length / 2;
+      for (let k = 0; k < m; k++) {
+        const sx = toScreenX(sim.anchors[k * 2]);
+        const sy = toScreenY(sim.anchors[k * 2 + 1]);
+        ctx.beginPath();
+        ctx.arc(sx, sy, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
     // 1. Optional 40 trajectory paths
     if (showTrajectories) {
       ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
@@ -209,7 +223,7 @@ export function FlowScrubber({
     }
 
     ctx.restore();
-  }, [sim, t, frameBuffer, showVectorField, showTrajectories, railOpen]);
+  }, [sim, t, frameBuffer, showVectorField, showTrajectories, showTargetGhost, railOpen]);
 
   return (
     <div className="relative h-full w-full bg-[#050505]">
@@ -310,6 +324,17 @@ export function FlowScrubber({
               <span
                 className={`h-2.5 w-5 rounded-sm transition ${
                   showTrajectories ? "bg-[#FFFFFF]" : "bg-white/10"
+                }`}
+              />
+            </button>
+            <button
+              onClick={() => setShowTargetGhost((v) => !v)}
+              className="flex items-center justify-between rounded-sm border border-white/[0.08] bg-white/[0.02] px-2.5 py-2 text-xs hover:border-white/[0.18]"
+            >
+              <span>Target Manifold Ghost</span>
+              <span
+                className={`h-2.5 w-5 rounded-sm transition ${
+                  showTargetGhost ? "bg-[#F59E0B]" : "bg-white/10"
                 }`}
               />
             </button>
