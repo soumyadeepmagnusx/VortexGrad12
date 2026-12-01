@@ -116,6 +116,9 @@ class TestAutograd(unittest.TestCase):
             [z],
         )
 
+        w = Tensor(np.array([[-1.3, 0.7, 2.1], [0.5, -1.8, 1.1]]), requires_grad=True)
+        assert_gradcheck(self, lambda: (w.abs() + w.square()).sum() + w.norm(), [w])
+
     def test_reductions_and_losses(self) -> None:
         logits = Tensor(self.rng.normal(size=(5, 4)), requires_grad=True)
         targets = np.array([0, 2, 1, 3, 1])

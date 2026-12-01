@@ -480,6 +480,30 @@ class Tensor:
         out._backward = _backward
         return out
 
+    def abs(self) -> Tensor:
+        out = Tensor(np.abs(self.data), self.requires_grad, dtype=self.data.dtype, _children=(self,), _op="abs")
+
+        def _backward() -> None:
+            assert out.grad is not None
+            self._accumulate_grad(np.sign(self.data) * out.grad)
+
+        out._backward = _backward
+        return out
+
+    def square(self) -> Tensor:
+        out = Tensor(self.data * self.data, self.requires_grad, dtype=self.data.dtype, _children=(self,), _op="square")
+
+        def _backward() -> None:
+            assert out.grad is not None
+            self._accumulate_grad(2.0 * self.data * out.grad)
+
+        out._backward = _backward
+        return out
+
+    def norm(self, axis: int | tuple[int, ...] | None = None, keepdims: bool = False) -> Tensor:
+        """L2 / Frobenius norm over the specified axes."""
+        return self.square().sum(axis=axis, keepdims=keepdims).sqrt()
+
     # --- Neural Functions ---
 
     def softmax(self, axis: int = -1) -> Tensor:
