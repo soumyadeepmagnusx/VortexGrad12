@@ -505,9 +505,17 @@ export function DagPulse({
           </div>
 
           <div className="flex flex-col gap-2.5 border-y border-white/[0.08] py-3">
-            <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#71717A]">
-              Leaf Inputs &amp; Weights
-            </span>
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#71717A]">
+                Leaf Inputs &amp; Weights
+              </span>
+              <button
+                onClick={() => setInputs(DEFAULT_DAG_INPUTS)}
+                className="font-mono text-[10px] text-[#71717A] transition hover:text-white"
+              >
+                Reset ↺
+              </button>
+            </div>
             {sliderKeys.map(({ key, label }) => (
               <div key={key}>
                 <div className="flex justify-between font-mono text-[10px] text-[#71717A]">
@@ -530,9 +538,14 @@ export function DagPulse({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#71717A]">
-              Pass Telemetry
-            </span>
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#71717A]">
+                Pass Telemetry
+              </span>
+              <span className="font-mono text-[10px] text-[#71717A] tabular-nums">
+                ∇ {gradLit.size}/{graph.nodes.length}
+              </span>
+            </div>
             <div className="grid grid-cols-2 gap-2">
               <div className="rounded-sm border border-white/[0.08] bg-[#08080A] px-2.5 py-2">
                 <div className="font-mono text-[9.5px] text-[#71717A]">ACTIVE PASS</div>
