@@ -177,6 +177,7 @@ This repo ships with [deploy-pages.yml](.github/workflows/deploy-pages.yml) conf
 
 ---
 
-## License
+## Changelog & License
 
-MIT License — see [LICENSE](LICENSE).
+- See [CHANGELOG.md](CHANGELOG.md) for release notes.
+- MIT License — see [LICENSE](LICENSE).
