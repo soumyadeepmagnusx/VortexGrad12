@@ -124,6 +124,28 @@ class RectifiedFlow:
         return traj if return_trajectory else x
 
     @staticmethod
+    def sample_from_prior(
+        model: Module,
+        num_samples: int,
+        dim: int = 2,
+        *,
+        steps: int = 25,
+        method: Literal["euler", "heun"] = "heun",
+        seed: int | None = None,
+        return_trajectory: bool = False,
+    ) -> np.ndarray | list[np.ndarray]:
+        """Draw N(0, I) noise and integrate the learned Rectified Flow ODE."""
+        gen = np.random.default_rng(seed)
+        x0 = gen.normal(0.0, 1.0, size=(num_samples, dim))
+        return RectifiedFlow.sample(
+            model,
+            x0,
+            steps=steps,
+            method=method,
+            return_trajectory=return_trajectory,
+        )
+
+    @staticmethod
     def path_straightness(trajectory: list[np.ndarray]) -> float:
         """Total arc length divided by total chord displacement (1.0 == exact straight line)."""
         if len(trajectory) < 2:
