@@ -39,6 +39,10 @@ class Module:
         for p in self.parameters():
             p.zero_grad()
 
+    def num_parameters(self) -> int:
+        """Return total number of trainable scalar elements."""
+        return sum(p.size for p in self.parameters())
+
     def state_dict(self) -> dict[str, np.ndarray]:
         return {f"p{i}": p.data.copy() for i, p in enumerate(self.parameters())}
 
@@ -82,6 +86,26 @@ class Linear(Module):
     def __call__(self, x: Tensor) -> Tensor:
         out = x @ self.weight.T
         return out + self.bias if self.bias is not None else out
+
+
+class Embedding(Module):
+    """Lookup table mapping integer token indices to dense vectors."""
+
+    def __init__(
+        self,
+        num_embeddings: int,
+        embedding_dim: int,
+        *,
+        rng: np.random.Generator | None = None,
+        label: str = "emb",
+    ) -> None:
+        gen = rng if rng is not None else np.random.default_rng()
+        w_data = gen.normal(0.0, 0.02, size=(num_embeddings, embedding_dim))
+        self.weight = Tensor(w_data, requires_grad=True, label=f"{label}.W")
+
+    def __call__(self, indices: np.ndarray | list[int] | tuple[int, ...]) -> Tensor:
+        idx = np.asarray(indices, dtype=np.int64)
+        return self.weight[idx]
 
 
 class SiLU(Module):

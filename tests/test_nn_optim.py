@@ -7,6 +7,7 @@ import numpy as np
 
 from vortexgrad import (
     AdamW,
+    Embedding,
     LayerNorm,
     Linear,
     Lion,
@@ -81,6 +82,10 @@ class TestNNAndOptimizers(unittest.TestCase):
         v = Tensor(rng.normal(size=(2, 3, 4)), requires_grad=True)
         attn = ScaledDotProductAttention()
         assert_gradcheck(self, lambda: attn(q, k, v, causal=True).sum(), [q, k, v])
+
+        emb = Embedding(5, 3, rng=rng)
+        self.assertEqual(emb.num_parameters(), 15)
+        assert_gradcheck(self, lambda: emb([1, 3, 1, 0]).sum(), [emb.weight])
 
 
 if __name__ == "__main__":
