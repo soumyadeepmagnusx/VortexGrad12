@@ -470,32 +470,52 @@ export function LossTerrain({
             <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#71717A]">
               Active Optimizers
             </span>
-            {OPTIMIZER_SPECS.map((spec) => {
-              const pt = trajectories[spec.id][Math.min(step, MAX_STEPS)];
-              const active = enabled[spec.id];
-              return (
-                <button
-                  key={spec.id}
-                  onClick={() => setEnabled((prev) => ({ ...prev, [spec.id]: !prev[spec.id] }))}
-                  className={`flex items-center justify-between rounded-sm border px-2.5 py-1.5 text-left transition ${
-                    active
-                      ? "border-white/[0.12] bg-white/[0.03]"
-                      : "border-white/[0.04] bg-transparent opacity-40"
-                  } hover:border-white/[0.22]`}
-                >
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="h-2 w-2 rounded-[1px]"
-                      style={{ backgroundColor: spec.color }}
-                    />
-                    <span className="text-xs font-medium text-[#F4F4F5]">{spec.label}</span>
-                  </div>
-                  <span className="font-mono text-[11px] text-[#D4D4D8] tabular-nums">
-                    {pt.loss < 1e-3 ? pt.loss.toExponential(2) : pt.loss.toFixed(4)}
-                  </span>
-                </button>
-              );
-            })}
+            {(() => {
+              const activeSpecs = OPTIMIZER_SPECS.filter((s) => enabled[s.id]);
+              let leaderId: OptimizerId | null = null;
+              let bestLoss = Infinity;
+              for (const s of activeSpecs) {
+                const l = trajectories[s.id][Math.min(step, MAX_STEPS)].loss;
+                if (l < bestLoss) {
+                  bestLoss = l;
+                  leaderId = s.id;
+                }
+              }
+              return OPTIMIZER_SPECS.map((spec) => {
+                const pt = trajectories[spec.id][Math.min(step, MAX_STEPS)];
+                const active = enabled[spec.id];
+                const isLeader = active && spec.id === leaderId && activeSpecs.length > 1;
+                return (
+                  <button
+                    key={spec.id}
+                    onClick={() => setEnabled((prev) => ({ ...prev, [spec.id]: !prev[spec.id] }))}
+                    className={`flex items-center justify-between rounded-sm border px-2.5 py-1.5 text-left transition ${
+                      active
+                        ? isLeader
+                          ? "border-white/25 bg-white/[0.05]"
+                          : "border-white/[0.12] bg-white/[0.03]"
+                        : "border-white/[0.04] bg-transparent opacity-40"
+                    } hover:border-white/[0.22]`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="h-2 w-2 rounded-[1px]"
+                        style={{ backgroundColor: spec.color }}
+                      />
+                      <span className="text-xs font-medium text-[#F4F4F5]">{spec.label}</span>
+                      {isLeader && (
+                        <span className="rounded-[2px] border border-[#10B981]/40 bg-[#10B981]/10 px-1 py-0 font-mono text-[8.5px] uppercase tracking-wider text-[#10B981]">
+                          LEAD
+                        </span>
+                      )}
+                    </div>
+                    <span className="font-mono text-[11px] text-[#D4D4D8] tabular-nums">
+                      {pt.loss < 1e-3 ? pt.loss.toExponential(2) : pt.loss.toFixed(4)}
+                    </span>
+                  </button>
+                );
+              });
+            })()}
           </div>
 
           <div className="flex flex-col gap-1.5">
