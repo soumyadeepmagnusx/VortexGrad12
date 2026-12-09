@@ -2,6 +2,15 @@
 
 All notable changes to **VortexGrad** are documented here.
 
+## [1.1.0] — Extended Activations, Regularization, Initializers & UI Telemetry
+
+### Added
+- **Tensor Engine (`vortexgrad/tensor.py`):** Added differentiable `leaky_relu()`, `elu()`, `argmax()`, and `accuracy()`.
+- **Neural Modules (`vortexgrad/nn.py`):** Added recursive `Module.train()` / `eval()` traversal, `Dropout`, `LeakyReLU`, `ELU`, `xavier_normal_()`, and `orthogonal_()`.
+- **Optimization (`vortexgrad/optim.py`):** Added `RMSprop` optimizer and `StepLR` scheduler sharing `_BaseLRScheduler`.
+- **Scripts & Docs:** Added `scripts/train_classifier.py` (3-class spiral classification benchmark) and `CONTRIBUTING.md`.
+- **Obsidian Web Lab (`web/`):** Added the **Ackley Funnel** surface, live `LEAD` optimizer indicator in `LossTerrain`, and live RMS particle dispersion `σ(t)` readout in `FlowScrubber`.
+
 ## [1.0.0] — Obsidian Mechanics Lab & Extended Engine
 
 ### Added

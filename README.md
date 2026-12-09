@@ -146,11 +146,12 @@ VortexGrad/
 ├── vortexgrad/
 │   ├── __init__.py       # Clean public API exports
 │   ├── tensor.py         # Reverse-mode Tensor autograd + unbroadcasting
-│   ├── nn.py             # Module, Linear, LayerNorm, RMSNorm, Attention, FlowMLP
-│   ├── optim.py          # SGD, AdamW, Lion, Muon (NS-5), CosineAnnealingLR, clip_grad_norm_
+│   ├── nn.py             # Module (train/eval), Linear, Dropout, LayerNorm, Attention, FlowMLP
+│   ├── optim.py          # SGD, RMSprop, AdamW, Lion, Muon, StepLR, CosineAnnealingLR
 │   └── flow.py           # 2D manifolds, RectifiedFlow loss & Euler/Heun ODE
 ├── scripts/
 │   ├── train_flow.py     # Muon vs AdamW training CLI benchmark
+│   ├── train_classifier.py
 │   ├── benchmark_optimizers.py
 │   ├── launch_observatory.py
 │   └── export_demo_data.py
@@ -177,7 +178,8 @@ This repo ships with [deploy-pages.yml](.github/workflows/deploy-pages.yml) conf
 
 ---
 
-## Changelog & License
+## Changelog, Contributing & License
 
 - See [CHANGELOG.md](CHANGELOG.md) for release notes.
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for development and test guidelines.
 - MIT License — see [LICENSE](LICENSE).
