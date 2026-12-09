@@ -161,6 +161,64 @@ class ReLU(Module):
         return x.relu()
 
 
+class LeakyReLU(Module):
+    def __init__(self, negative_slope: float = 0.01) -> None:
+        self.negative_slope = negative_slope
+
+    def __call__(self, x: Tensor) -> Tensor:
+        return x.leaky_relu(self.negative_slope)
+
+
+class ELU(Module):
+    def __init__(self, alpha: float = 1.0) -> None:
+        self.alpha = alpha
+
+    def __call__(self, x: Tensor) -> Tensor:
+        return x.elu(self.alpha)
+
+
+def xavier_normal_(
+    tensor: Tensor,
+    gain: float = 1.0,
+    *,
+    rng: np.random.Generator | None = None,
+) -> Tensor:
+    """In-place Glorot/Xavier normal initialization for 2D+ weight tensors."""
+    if tensor.ndim < 2:
+        raise ValueError("xavier_normal_ requires at least 2 dimensions.")
+    fan_out, fan_in = tensor.shape[0], tensor.shape[1]
+    receptive = int(np.prod(tensor.shape[2:])) if tensor.ndim > 2 else 1
+    std = gain * np.sqrt(2.0 / ((fan_in + fan_out) * receptive))
+    gen = rng if rng is not None else np.random.default_rng()
+    with no_grad():
+        tensor.data[...] = gen.normal(0.0, std, size=tensor.shape)
+    return tensor
+
+
+def orthogonal_(
+    tensor: Tensor,
+    gain: float = 1.0,
+    *,
+    rng: np.random.Generator | None = None,
+) -> Tensor:
+    """In-place semi-orthogonal matrix initialization via QR decomposition."""
+    if tensor.ndim < 2:
+        raise ValueError("orthogonal_ requires at least 2 dimensions.")
+    rows, cols = tensor.shape[0], int(np.prod(tensor.shape[1:]))
+    gen = rng if rng is not None else np.random.default_rng()
+    flat = gen.normal(0.0, 1.0, size=(rows, cols))
+    if rows < cols:
+        flat = flat.T
+    q, r = np.linalg.qr(flat, mode="reduced")
+    d = np.diag(r)
+    q *= np.where(d >= 0.0, 1.0, -1.0)
+    if rows < cols:
+        q = q.T
+    with no_grad():
+        tensor.data[...] = (gain * q).reshape(tensor.shape)
+    return tensor
+
+
 class Dropout(Module):
     """Inverted dropout layer active only when `self.training` is True."""
 

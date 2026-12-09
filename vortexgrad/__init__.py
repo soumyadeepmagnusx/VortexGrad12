@@ -3,10 +3,12 @@
 from .tensor import Tensor, concat, cross_entropy, is_grad_enabled, mse_loss, no_grad, stack
 from .nn import (
     Dropout,
+    ELU,
     Embedding,
     FlowMLP,
     GELU,
     LayerNorm,
+    LeakyReLU,
     Linear,
     Module,
     RMSNorm,
@@ -16,6 +18,8 @@ from .nn import (
     SiLU,
     SinusoidalTimeEmbedding,
     Tanh,
+    orthogonal_,
+    xavier_normal_,
 )
 from .optim import (
     AdamW,
@@ -49,6 +53,10 @@ __all__ = [
     "GELU",
     "Tanh",
     "ReLU",
+    "LeakyReLU",
+    "ELU",
+    "xavier_normal_",
+    "orthogonal_",
     "SinusoidalTimeEmbedding",
     "FlowMLP",
     "Optimizer",

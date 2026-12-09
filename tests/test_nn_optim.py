@@ -8,8 +8,10 @@ import numpy as np
 from vortexgrad import (
     AdamW,
     Dropout,
+    ELU,
     Embedding,
     LayerNorm,
+    LeakyReLU,
     Linear,
     Lion,
     Muon,
@@ -20,6 +22,8 @@ from vortexgrad import (
     SiLU,
     Tensor,
     mse_loss,
+    orthogonal_,
+    xavier_normal_,
     zeropower_via_newtonschulz5,
 )
 from tests.test_autograd import assert_gradcheck
@@ -105,6 +109,25 @@ class TestNNAndOptimizers(unittest.TestCase):
         y_eval_1 = net(x)
         y_eval_2 = net(x)
         np.testing.assert_allclose(y_eval_1.data, y_eval_2.data)
+
+    def test_initializers_and_activation_modules(self) -> None:
+        rng = np.random.default_rng(23)
+        w_tall = Tensor(np.zeros((16, 8)), requires_grad=True)
+        orthogonal_(w_tall, gain=1.0, rng=rng)
+        np.testing.assert_allclose(w_tall.data.T @ w_tall.data, np.eye(8), atol=1e-6)
+
+        w_wide = Tensor(np.zeros((6, 12)), requires_grad=True)
+        orthogonal_(w_wide, gain=1.0, rng=rng)
+        np.testing.assert_allclose(w_wide.data @ w_wide.data.T, np.eye(6), atol=1e-6)
+
+        w_xav = Tensor(np.zeros((64, 64)), requires_grad=True)
+        xavier_normal_(w_xav, gain=1.0, rng=rng)
+        self.assertAlmostEqual(float(np.std(w_xav.data)), np.sqrt(2.0 / 128.0), delta=0.02)
+
+        x = Tensor(np.array([[-1.0, 2.0]]), requires_grad=True)
+        lrelu = LeakyReLU(0.2)
+        elu = ELU(1.0)
+        assert_gradcheck(self, lambda: (lrelu(x) + elu(x)).sum(), [x])
 
 
 if __name__ == "__main__":
