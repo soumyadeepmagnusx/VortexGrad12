@@ -1,4 +1,4 @@
-export type SurfaceKey = "rosenbrock" | "beale" | "himmelblau" | "saddle";
+export type SurfaceKey = "rosenbrock" | "beale" | "himmelblau" | "saddle" | "ackley";
 
 export interface SurfaceEval {
   loss: number;
@@ -107,6 +107,28 @@ export const SURFACES: Record<SurfaceKey, SurfaceSpec> = {
     },
     toElevation(loss: number): number {
       return Math.log1p(loss * 0.55) * 0.45;
+    },
+  },
+  ackley: {
+    key: "ackley",
+    label: "Ackley Funnel",
+    formula: "f(x,y) = -20e^(-0.2r) - e^(0.5(cos2πx+cos2πy)) + e + 20",
+    domain: 3.5,
+    defaultStart: [-2.2, 1.85],
+    minima: [[0, 0]],
+    heightScale: 0.48,
+    eval(x: number, y: number): SurfaceEval {
+      const k = 2 * Math.PI;
+      const r = Math.sqrt(0.5 * (x * x + y * y) + 1e-10);
+      const e1 = Math.exp(-0.2 * r);
+      const e2 = Math.exp(0.5 * (Math.cos(k * x) + Math.cos(k * y)));
+      const loss = Math.max(0, -20 * e1 - e2 + Math.E + 20);
+      const gx = (2 * e1 * x) / r + Math.PI * e2 * Math.sin(k * x);
+      const gy = (2 * e1 * y) / r + Math.PI * e2 * Math.sin(k * y);
+      return { loss, gx, gy };
+    },
+    toElevation(loss: number): number {
+      return loss * 0.11;
     },
   },
 };
