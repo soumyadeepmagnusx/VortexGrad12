@@ -2,6 +2,7 @@
 
 from .tensor import Tensor, concat, cross_entropy, is_grad_enabled, mse_loss, no_grad, stack
 from .nn import (
+    Dropout,
     Embedding,
     FlowMLP,
     GELU,
@@ -39,6 +40,7 @@ __all__ = [
     "Module",
     "Linear",
     "Embedding",
+    "Dropout",
     "LayerNorm",
     "RMSNorm",
     "ScaledDotProductAttention",

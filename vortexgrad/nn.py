@@ -11,6 +11,39 @@ from .tensor import Tensor, concat, no_grad
 class Module:
     """Base class for all neural network layers and models."""
 
+    training: bool = True
+
+    def train(self, mode: bool = True) -> Module:
+        """Set module and all submodules to training (True) or eval (False) mode."""
+        for mod in self._modules():
+            mod.training = bool(mode)
+        return self
+
+    def eval(self) -> Module:
+        """Set module and all submodules to evaluation mode."""
+        return self.train(False)
+
+    def _modules(self) -> list[Module]:
+        mods: list[Module] = []
+        seen: set[int] = set()
+
+        def _walk(obj: object) -> None:
+            if isinstance(obj, Module):
+                if id(obj) not in seen:
+                    seen.add(id(obj))
+                    mods.append(obj)
+                    for val in obj.__dict__.values():
+                        _walk(val)
+            elif isinstance(obj, (list, tuple)):
+                for item in obj:
+                    _walk(item)
+            elif isinstance(obj, dict):
+                for item in obj.values():
+                    _walk(item)
+
+        _walk(self)
+        return mods
+
     def parameters(self) -> list[Tensor]:
         params: list[Tensor] = []
         seen: set[int] = set()
@@ -126,6 +159,23 @@ class Tanh(Module):
 class ReLU(Module):
     def __call__(self, x: Tensor) -> Tensor:
         return x.relu()
+
+
+class Dropout(Module):
+    """Inverted dropout layer active only when `self.training` is True."""
+
+    def __init__(self, p: float = 0.5, *, rng: np.random.Generator | None = None) -> None:
+        if not 0.0 <= p < 1.0:
+            raise ValueError("Dropout probability p must satisfy 0.0 <= p < 1.0.")
+        self.p = float(p)
+        self._rng = rng if rng is not None else np.random.default_rng()
+
+    def __call__(self, x: Tensor) -> Tensor:
+        if not self.training or self.p == 0.0:
+            return x
+        keep = 1.0 - self.p
+        mask = (self._rng.random(x.shape) >= self.p).astype(x.dtype) / keep
+        return x * mask
 
 
 class LayerNorm(Module):

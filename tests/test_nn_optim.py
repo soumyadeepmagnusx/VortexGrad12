@@ -7,6 +7,7 @@ import numpy as np
 
 from vortexgrad import (
     AdamW,
+    Dropout,
     Embedding,
     LayerNorm,
     Linear,
@@ -86,6 +87,24 @@ class TestNNAndOptimizers(unittest.TestCase):
         emb = Embedding(5, 3, rng=rng)
         self.assertEqual(emb.num_parameters(), 15)
         assert_gradcheck(self, lambda: emb([1, 3, 1, 0]).sum(), [emb.weight])
+
+    def test_dropout_train_and_eval_modes(self) -> None:
+        rng = np.random.default_rng(11)
+        drop = Dropout(0.5, rng=rng)
+        net = Sequential(Linear(4, 4, rng=rng), drop)
+        x = Tensor(np.ones((20, 4)), requires_grad=True)
+
+        net.train()
+        y_train = net(x)
+        self.assertTrue(drop.training)
+        # Some entries dropped to 0 during training
+        self.assertTrue(np.any(y_train.data == 0.0))
+
+        net.eval()
+        self.assertFalse(drop.training)
+        y_eval_1 = net(x)
+        y_eval_2 = net(x)
+        np.testing.assert_allclose(y_eval_1.data, y_eval_2.data)
 
 
 if __name__ == "__main__":
