@@ -15,6 +15,7 @@ from vortexgrad import (
     SiLU,
     StepLR,
     Tensor,
+    accuracy,
     clip_grad_norm_,
     is_grad_enabled,
     no_grad,
@@ -86,6 +87,11 @@ class TestEdgeCasesAndUtilities(unittest.TestCase):
         self.assertAlmostEqual(lrs[1], 0.4, places=6)
         self.assertAlmostEqual(lrs[2], 0.2, places=6)
         self.assertAlmostEqual(lrs[5], 0.1, places=6)
+
+    def test_argmax_and_accuracy(self) -> None:
+        logits = Tensor([[2.0, 0.5, -1.0], [-0.4, 1.8, 0.2], [0.1, 0.2, 3.0], [1.2, 0.9, 0.1]])
+        np.testing.assert_array_equal(logits.argmax(axis=-1), np.array([0, 1, 2, 0]))
+        self.assertAlmostEqual(accuracy(logits, [0, 1, 2, 1]), 0.75, places=6)
 
 
 if __name__ == "__main__":

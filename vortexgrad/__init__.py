@@ -1,6 +1,6 @@
 """VortexGrad: Minimal Tensor Autograd, Muon Optimizer, and Rectified Flow Matching."""
 
-from .tensor import Tensor, concat, cross_entropy, is_grad_enabled, mse_loss, no_grad, stack
+from .tensor import Tensor, accuracy, concat, cross_entropy, is_grad_enabled, mse_loss, no_grad, stack
 from .nn import (
     Dropout,
     ELU,
@@ -37,6 +37,7 @@ from .flow import RectifiedFlow, sample_dataset
 
 __all__ = [
     "Tensor",
+    "accuracy",
     "concat",
     "stack",
     "mse_loss",

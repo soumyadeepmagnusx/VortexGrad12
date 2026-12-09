@@ -537,6 +537,10 @@ class Tensor:
         """L2 / Frobenius norm over the specified axes."""
         return self.square().sum(axis=axis, keepdims=keepdims).sqrt()
 
+    def argmax(self, axis: int | None = None, keepdims: bool = False) -> np.ndarray:
+        """Return integer indices of maximum values along `axis`."""
+        return np.argmax(self.data, axis=axis, keepdims=keepdims)
+
     # --- Neural Functions ---
 
     def softmax(self, axis: int = -1) -> Tensor:
@@ -622,3 +626,10 @@ def cross_entropy(logits: Tensor, targets: np.ndarray | Sequence[int]) -> Tensor
     n = logits.shape[0]
     picked = lsm[np.arange(n), idx]
     return -picked.mean()
+
+
+def accuracy(logits: Tensor, targets: np.ndarray | Sequence[int]) -> float:
+    """Compute top-1 classification accuracy in [0.0, 1.0]."""
+    preds = logits.argmax(axis=-1)
+    tgt = np.asarray(targets, dtype=np.int64)
+    return float(np.mean(preds == tgt))
