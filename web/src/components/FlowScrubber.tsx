@@ -51,6 +51,17 @@ export function FlowScrubber({
 
   const frameBuffer = useMemo(() => new Float32Array(PARTICLE_COUNT * 2), []);
 
+  const rmsSpread = useMemo(() => {
+    interpolateFrame(sim, t, frameBuffer);
+    let sqSum = 0;
+    for (let i = 0; i < sim.particleCount; i++) {
+      const px = frameBuffer[i * 2];
+      const py = frameBuffer[i * 2 + 1];
+      sqSum += px * px + py * py;
+    }
+    return Math.sqrt(sqSum / sim.particleCount);
+  }, [sim, t, frameBuffer]);
+
   useEffect(() => {
     if (prevReset.current !== resetSignal) {
       prevReset.current = resetSignal;
@@ -233,6 +244,8 @@ export function FlowScrubber({
       <div className="hud-panel pointer-events-none absolute right-4 top-14 rounded-sm px-3 py-1.5 font-mono text-[11px] tabular-nums">
         <span className="text-[#71717A]">t = </span>
         <span className="font-semibold text-[#10B981]">{t.toFixed(2)}</span>
+        <span className="ml-3 text-[#71717A]">σ = </span>
+        <span className="text-[#F4F4F5]">{rmsSpread.toFixed(2)}</span>
         <span className="ml-3 text-[#71717A]">N = </span>
         <span className="text-[#F4F4F5]">{PARTICLE_COUNT.toLocaleString()}</span>
       </div>
