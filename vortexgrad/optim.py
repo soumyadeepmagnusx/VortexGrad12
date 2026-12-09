@@ -234,6 +234,49 @@ class Muon(Optimizer):
             self._aux_adamw.step()
 
 
+class RMSprop(Optimizer):
+    """RMSprop optimizer with optional momentum and decoupled weight decay."""
+
+    def __init__(
+        self,
+        params: Iterable[Tensor],
+        lr: float = 1e-2,
+        alpha: float = 0.99,
+        eps: float = 1e-8,
+        weight_decay: float = 0.0,
+        momentum: float = 0.0,
+    ) -> None:
+        super().__init__(params)
+        self.lr = lr
+        self.alpha = alpha
+        self.eps = eps
+        self.weight_decay = weight_decay
+        self.momentum = momentum
+        self._sq: dict[int, np.ndarray] = {}
+        self._buf: dict[int, np.ndarray] = {}
+
+    def step(self) -> None:
+        for p in self.params:
+            if p.grad is None:
+                continue
+            g = p.grad
+            if self.weight_decay != 0.0:
+                g = g + self.weight_decay * p.data
+            pid = id(p)
+            sq = self._sq.get(pid)
+            sq = (1.0 - self.alpha) * (g * g) if sq is None else self.alpha * sq + (1.0 - self.alpha) * (g * g)
+            self._sq[pid] = sq
+
+            scaled = g / (np.sqrt(sq) + self.eps)
+            if self.momentum > 0.0:
+                buf = self._buf.get(pid)
+                buf = scaled if buf is None else self.momentum * buf + scaled
+                self._buf[pid] = buf
+                p.data -= self.lr * buf
+            else:
+                p.data -= self.lr * scaled
+
+
 def clip_grad_norm_(params: Iterable[Tensor], max_norm: float) -> float:
     """Clip global gradient L2 norm across `params` in-place; returns original norm."""
     if max_norm <= 0:
@@ -249,15 +292,11 @@ def clip_grad_norm_(params: Iterable[Tensor], max_norm: float) -> float:
     return total_norm
 
 
-class CosineAnnealingLR:
-    """Cosine learning rate schedule supporting standard optimizers and Muon auxiliary AdamW."""
+class _BaseLRScheduler:
+    """Shared LR scheduler plumbing supporting standard optimizers and Muon auxiliary AdamW."""
 
-    def __init__(self, optimizer: Optimizer, total_steps: int, min_lr_ratio: float = 0.08) -> None:
-        if total_steps < 1:
-            raise ValueError("total_steps must be >= 1.")
+    def __init__(self, optimizer: Optimizer) -> None:
         self.optimizer = optimizer
-        self.total_steps = total_steps
-        self.min_lr_ratio = min_lr_ratio
         self.base_lr = float(getattr(optimizer, "lr"))
         self.aux_base_lr = (
             float(optimizer._aux_adamw.lr)
@@ -266,12 +305,42 @@ class CosineAnnealingLR:
         )
         self.current_step = 0
 
-    def step(self) -> float:
-        self.current_step = min(self.current_step + 1, self.total_steps)
-        cos = 0.5 * (1.0 + float(np.cos(np.pi * self.current_step / self.total_steps)))
-        factor = self.min_lr_ratio + (1.0 - self.min_lr_ratio) * cos
+    def _apply_factor(self, factor: float) -> float:
         new_lr = self.base_lr * factor
         setattr(self.optimizer, "lr", new_lr)
         if isinstance(self.optimizer, Muon) and self.optimizer._aux_adamw is not None and self.aux_base_lr is not None:
             self.optimizer._aux_adamw.lr = self.aux_base_lr * factor
         return new_lr
+
+
+class CosineAnnealingLR(_BaseLRScheduler):
+    """Cosine learning rate schedule."""
+
+    def __init__(self, optimizer: Optimizer, total_steps: int, min_lr_ratio: float = 0.08) -> None:
+        if total_steps < 1:
+            raise ValueError("total_steps must be >= 1.")
+        super().__init__(optimizer)
+        self.total_steps = total_steps
+        self.min_lr_ratio = min_lr_ratio
+
+    def step(self) -> float:
+        self.current_step = min(self.current_step + 1, self.total_steps)
+        cos = 0.5 * (1.0 + float(np.cos(np.pi * self.current_step / self.total_steps)))
+        factor = self.min_lr_ratio + (1.0 - self.min_lr_ratio) * cos
+        return self._apply_factor(factor)
+
+
+class StepLR(_BaseLRScheduler):
+    """Decay learning rate by `gamma` every `step_size` steps."""
+
+    def __init__(self, optimizer: Optimizer, step_size: int, gamma: float = 0.5) -> None:
+        if step_size < 1:
+            raise ValueError("step_size must be >= 1.")
+        super().__init__(optimizer)
+        self.step_size = step_size
+        self.gamma = gamma
+
+    def step(self) -> float:
+        self.current_step += 1
+        exponent = self.current_step // self.step_size
+        return self._apply_factor(self.gamma ** exponent)

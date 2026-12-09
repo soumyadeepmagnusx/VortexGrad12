@@ -16,6 +16,7 @@ from vortexgrad import (
     Lion,
     Muon,
     RMSNorm,
+    RMSprop,
     SGD,
     ScaledDotProductAttention,
     Sequential,
@@ -50,6 +51,7 @@ class TestNNAndOptimizers(unittest.TestCase):
 
         configs = [
             ("SGD", lambda p: SGD(p, lr=0.2, momentum=0.9)),
+            ("RMSprop", lambda p: RMSprop(p, lr=0.015, alpha=0.9)),
             ("AdamW", lambda p: AdamW(p, lr=0.05, weight_decay=0.0)),
             ("Lion", lambda p: Lion(p, lr=0.02, weight_decay=0.0)),
             ("Muon", lambda p: Muon(p, lr=0.08, adamw_lr=0.03)),

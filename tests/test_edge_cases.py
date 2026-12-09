@@ -10,8 +10,10 @@ from vortexgrad import (
     LayerNorm,
     Linear,
     Muon,
+    SGD,
     Sequential,
     SiLU,
+    StepLR,
     Tensor,
     clip_grad_norm_,
     is_grad_enabled,
@@ -77,6 +79,13 @@ class TestEdgeCasesAndUtilities(unittest.TestCase):
         self.assertAlmostEqual(lr, 0.005, places=6)
         assert opt._aux_adamw is not None
         self.assertAlmostEqual(opt._aux_adamw.lr, 0.001, places=6)
+
+        sgd = SGD([p1], lr=0.4)
+        step_sched = StepLR(sgd, step_size=3, gamma=0.5)
+        lrs = [step_sched.step() for _ in range(6)]
+        self.assertAlmostEqual(lrs[1], 0.4, places=6)
+        self.assertAlmostEqual(lrs[2], 0.2, places=6)
+        self.assertAlmostEqual(lrs[5], 0.1, places=6)
 
 
 if __name__ == "__main__":
