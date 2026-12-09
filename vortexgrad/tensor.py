@@ -464,6 +464,39 @@ class Tensor:
         out._backward = _backward
         return out
 
+    def leaky_relu(self, negative_slope: float = 0.01) -> Tensor:
+        out = Tensor(
+            np.where(self.data > 0, self.data, negative_slope * self.data),
+            self.requires_grad,
+            dtype=self.data.dtype,
+            _children=(self,),
+            _op="leaky_relu",
+        )
+
+        def _backward() -> None:
+            assert out.grad is not None
+            self._accumulate_grad(np.where(self.data > 0, 1.0, negative_slope) * out.grad)
+
+        out._backward = _backward
+        return out
+
+    def elu(self, alpha: float = 1.0) -> Tensor:
+        neg = alpha * (np.exp(np.minimum(self.data, 0.0)) - 1.0)
+        out = Tensor(
+            np.where(self.data > 0, self.data, neg),
+            self.requires_grad,
+            dtype=self.data.dtype,
+            _children=(self,),
+            _op="elu",
+        )
+
+        def _backward() -> None:
+            assert out.grad is not None
+            self._accumulate_grad(np.where(self.data > 0, 1.0, out.data + alpha) * out.grad)
+
+        out._backward = _backward
+        return out
+
     def clamp(self, min_val: float | None = None, max_val: float | None = None) -> Tensor:
         clipped = np.clip(self.data, min_val, max_val)
         out = Tensor(clipped, self.requires_grad, dtype=self.data.dtype, _children=(self,), _op="clamp")
