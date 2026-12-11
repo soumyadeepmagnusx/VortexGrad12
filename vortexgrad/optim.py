@@ -277,6 +277,36 @@ class RMSprop(Optimizer):
                 p.data -= self.lr * scaled
 
 
+class AdaGrad(Optimizer):
+    """Adaptive Subgradient (AdaGrad) optimizer accumulating squared gradients."""
+
+    def __init__(
+        self,
+        params: Iterable[Tensor],
+        lr: float = 1e-2,
+        eps: float = 1e-8,
+        weight_decay: float = 0.0,
+    ) -> None:
+        super().__init__(params)
+        self.lr = lr
+        self.eps = eps
+        self.weight_decay = weight_decay
+        self._accum: dict[int, np.ndarray] = {}
+
+    def step(self) -> None:
+        for p in self.params:
+            if p.grad is None:
+                continue
+            g = p.grad
+            if self.weight_decay != 0.0:
+                g = g + self.weight_decay * p.data
+            pid = id(p)
+            acc = self._accum.get(pid)
+            acc = (g * g) if acc is None else (acc + g * g)
+            self._accum[pid] = acc
+            p.data -= self.lr * g / (np.sqrt(acc) + self.eps)
+
+
 def clip_grad_norm_(params: Iterable[Tensor], max_norm: float) -> float:
     """Clip global gradient L2 norm across `params` in-place; returns original norm."""
     if max_norm <= 0:

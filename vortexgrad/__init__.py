@@ -40,6 +40,7 @@ from .nn import (
     zeros_,
 )
 from .optim import (
+    AdaGrad,
     AdamW,
     CosineAnnealingLR,
     Lion,
@@ -91,6 +92,7 @@ __all__ = [
     "FlowMLP",
     "Optimizer",
     "SGD",
+    "AdaGrad",
     "RMSprop",
     "AdamW",
     "Lion",

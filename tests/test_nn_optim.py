@@ -6,6 +6,7 @@ import unittest
 import numpy as np
 
 from vortexgrad import (
+    AdaGrad,
     AdamW,
     Dropout,
     ELU,
@@ -56,6 +57,7 @@ class TestNNAndOptimizers(unittest.TestCase):
 
         configs = [
             ("SGD", lambda p: SGD(p, lr=0.2, momentum=0.9)),
+            ("AdaGrad", lambda p: AdaGrad(p, lr=0.25)),
             ("RMSprop", lambda p: RMSprop(p, lr=0.015, alpha=0.9)),
             ("AdamW", lambda p: AdamW(p, lr=0.05, weight_decay=0.0)),
             ("Lion", lambda p: Lion(p, lr=0.02, weight_decay=0.0)),
