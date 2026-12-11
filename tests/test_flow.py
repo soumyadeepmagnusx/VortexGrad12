@@ -57,11 +57,14 @@ class TestRectifiedFlow(unittest.TestCase):
         self.assertEqual(s1.shape, (32, 2))
         np.testing.assert_allclose(s1, s2)
 
-        for name in ("vortex_spiral", "two_moons", "eight_gaussians", "checkerboard"):
+        for name in ("vortex_spiral", "two_moons", "eight_gaussians", "checkerboard", "pinwheel"):
             pts = sample_dataset(name, 64, rng=np.random.default_rng(3))
             self.assertEqual(pts.shape, (64, 2))
             self.assertTrue(np.all(np.isfinite(pts)))
 
+        x0 = np.zeros((4, 2))
+        x1 = np.ones((4, 2)) * 2.0
+        np.testing.assert_allclose(RectifiedFlow.interpolate(x0, x1, 0.25), np.ones((4, 2)) * 0.5)
         self.assertEqual(RectifiedFlow.path_straightness([]), 1.0)
 
 

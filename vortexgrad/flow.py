@@ -8,7 +8,7 @@ import numpy as np
 from .nn import Module
 from .tensor import Tensor, mse_loss, no_grad
 
-DatasetName = Literal["vortex_spiral", "two_moons", "eight_gaussians", "checkerboard"]
+DatasetName = Literal["vortex_spiral", "two_moons", "eight_gaussians", "checkerboard", "pinwheel"]
 
 
 def sample_dataset(
@@ -62,11 +62,26 @@ def sample_dataset(
         pts = np.stack([x1, x2_base + shift - 0.5], axis=1) * 0.95
         return pts.astype(np.float64)
 
+    if name == "pinwheel":
+        num_blades = 5
+        radial = gen.normal(0.0, 0.25, size=n) + 1.0
+        tangential = gen.normal(0.0, 0.08, size=n)
+        labels = gen.integers(0, num_blades, size=n)
+        base_angles = labels * (2.0 * np.pi / num_blades) + 0.55 * radial
+        x_val = radial * np.cos(base_angles) - tangential * np.sin(base_angles)
+        y_val = radial * np.sin(base_angles) + tangential * np.cos(base_angles)
+        return (np.stack([x_val, y_val], axis=1) * 1.15).astype(np.float64)
+
     raise ValueError(f"Unknown dataset '{name}'.")
 
 
 class RectifiedFlow:
     """Straight-line Flow Matching between N(0, I) noise and data x1."""
+
+    @staticmethod
+    def interpolate(x0: np.ndarray, x1: np.ndarray, t: np.ndarray | float) -> np.ndarray:
+        """Linear optimal-transport displacement path x_t = (1 - t) * x0 + t * x1."""
+        return (1.0 - t) * x0 + t * x1
 
     @staticmethod
     def loss(
@@ -81,7 +96,7 @@ class RectifiedFlow:
         x0_arr = gen.normal(0.0, 1.0, size=x1_data.shape)
         t_arr = gen.uniform(0.0, 1.0, size=(batch_size, 1))
 
-        xt = Tensor((1.0 - t_arr) * x0_arr + t_arr * x1_data, requires_grad=False)
+        xt = Tensor(RectifiedFlow.interpolate(x0_arr, x1_data, t_arr), requires_grad=False)
         t = Tensor(t_arr, requires_grad=False)
         target_vel = Tensor(x1_data - x0_arr, requires_grad=False)
 
