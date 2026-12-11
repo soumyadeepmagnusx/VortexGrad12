@@ -110,6 +110,12 @@ export function App() {
     <div className="relative h-screen w-screen overflow-hidden bg-[#050505] text-[#F4F4F5]">
       {/* Top Command Bar (48px) */}
       <header className="hud-panel absolute left-0 right-0 top-0 z-30 flex h-12 items-center justify-between gap-2 whitespace-nowrap border-x-0 border-t-0 px-3">
+        <div
+          className={`pointer-events-none absolute bottom-0 left-0 h-[1px] transition-[width] duration-75 ${
+            mode === "flow" ? "bg-[#10B981]/80" : "bg-white/45"
+          }`}
+          style={{ width: `${((timeline.step / Math.max(1, timeline.max)) * 100).toFixed(2)}%` }}
+        />
         <div className="flex shrink-0 items-center gap-2">
           <button
             onClick={() => setRailOpen((o) => !o)}
