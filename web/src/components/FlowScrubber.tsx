@@ -18,7 +18,7 @@ export interface FlowScrubberProps {
   scrubStep: number | null;
 }
 
-const PARTICLE_COUNT = 1600;
+const PARTICLE_COUNTS = [800, 1600, 2400] as const;
 const SLIDER_MAX = 100;
 
 export function FlowScrubber({
@@ -33,6 +33,7 @@ export function FlowScrubber({
 }: FlowScrubberProps) {
   const [manifold, setManifold] = useState<ManifoldKey>("two_moons");
   const [solver, setSolver] = useState<FlowSolver>("rk2");
+  const [particleCount, setParticleCount] = useState<number>(1600);
   const [odeSteps, setOdeSteps] = useState<number>(40);
   const [showVectorField, setShowVectorField] = useState<boolean>(true);
   const [showTrajectories, setShowTrajectories] = useState<boolean>(true);
@@ -45,11 +46,11 @@ export function FlowScrubber({
   const prevStepSig = useRef(stepSignal);
 
   const sim = useMemo(
-    () => buildFlowSimulation(manifold, solver, PARTICLE_COUNT, odeSteps),
-    [manifold, solver, odeSteps]
+    () => buildFlowSimulation(manifold, solver, particleCount, odeSteps),
+    [manifold, solver, particleCount, odeSteps]
   );
 
-  const frameBuffer = useMemo(() => new Float32Array(PARTICLE_COUNT * 2), []);
+  const frameBuffer = useMemo(() => new Float32Array(particleCount * 2), [particleCount]);
 
   const rmsSpread = useMemo(() => {
     interpolateFrame(sim, t, frameBuffer);
@@ -247,7 +248,7 @@ export function FlowScrubber({
         <span className="ml-3 text-[#71717A]">σ = </span>
         <span className="text-[#F4F4F5]">{rmsSpread.toFixed(2)}</span>
         <span className="ml-3 text-[#71717A]">N = </span>
-        <span className="text-[#F4F4F5]">{PARTICLE_COUNT.toLocaleString()}</span>
+        <span className="text-[#F4F4F5]">{particleCount.toLocaleString()}</span>
       </div>
 
       {/* Collapsible Left Inspector Rail */}
@@ -293,6 +294,27 @@ export function FlowScrubber({
                   }`}
                 >
                   {s}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#71717A]">
+              Particle Density
+            </span>
+            <div className="grid grid-cols-3 gap-1 rounded-sm border border-white/[0.08] bg-[#070709] p-0.5">
+              {PARTICLE_COUNTS.map((cnt) => (
+                <button
+                  key={cnt}
+                  onClick={() => setParticleCount(cnt)}
+                  className={`rounded-sm py-1 font-mono text-[10.5px] tabular-nums transition ${
+                    particleCount === cnt
+                      ? "bg-white/[0.12] text-white"
+                      : "text-[#71717A] hover:text-[#D4D4D8]"
+                  }`}
+                >
+                  {cnt}
                 </button>
               ))}
             </div>
@@ -357,7 +379,7 @@ export function FlowScrubber({
             <div className="rounded-sm border border-white/[0.08] bg-[#08080A] px-2.5 py-2">
               <div className="font-mono text-[9.5px] text-[#71717A]">PARTICLES</div>
               <div className="mt-0.5 font-mono text-xs font-semibold text-[#F4F4F5] tabular-nums">
-                {PARTICLE_COUNT}
+                {particleCount}
               </div>
             </div>
             <div className="rounded-sm border border-white/[0.08] bg-[#08080A] px-2.5 py-2">
