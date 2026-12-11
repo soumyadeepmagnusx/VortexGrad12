@@ -146,12 +146,13 @@ VortexGrad/
 ├── vortexgrad/
 │   ├── __init__.py       # Clean public API exports
 │   ├── tensor.py         # Reverse-mode Tensor autograd + unbroadcasting
-│   ├── nn.py             # Module (train/eval), Linear, Dropout, LayerNorm, Attention, FlowMLP
-│   ├── optim.py          # SGD, RMSprop, AdamW, Lion, Muon, StepLR, CosineAnnealingLR
+│   ├── nn.py             # Module, Linear, Dropout, SwiGLU, TransformerBlock, FlowMLP
+│   ├── optim.py          # SGD, AdaGrad, RMSprop, AdamW, Lion, Muon, WarmupCosineLR
 │   └── flow.py           # 2D manifolds, RectifiedFlow loss & Euler/Heun ODE
 ├── scripts/
 │   ├── train_flow.py     # Muon vs AdamW training CLI benchmark
 │   ├── train_classifier.py
+│   ├── train_sequence_tiny.py
 │   ├── benchmark_optimizers.py
 │   ├── launch_observatory.py
 │   └── export_demo_data.py

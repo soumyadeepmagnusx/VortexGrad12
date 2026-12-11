@@ -2,6 +2,15 @@
 
 All notable changes to **VortexGrad** are documented here.
 
+## [1.2.0] — Transformer Blocks, Losses, Warmup Schedulers & Lab Enhancements
+
+### Added
+- **Tensor Engine (`vortexgrad/tensor.py`):** Added `clip()`, `sign()`, `huber_loss()`, `binary_cross_entropy_with_logits()`, `l1_loss()`, and `cosine_similarity()`.
+- **Neural Modules (`vortexgrad/nn.py`):** Added `kaiming_normal_()`, `zeros_()`, `ones_()`, `SwiGLU`, and multi-head causal `TransformerBlock`.
+- **Optimization & Flow (`vortexgrad/optim.py`, `vortexgrad/flow.py`):** Added `AdaGrad`, `WarmupCosineLR`, `"pinwheel"` manifold, and `RectifiedFlow.interpolate()`.
+- **Scripts:** Added `scripts/train_sequence_tiny.py` training a causal `TransformerBlock` to `100.0%` next-token accuracy.
+- **Obsidian Web Lab (`web/`):** Added the **Three-Hump Camel** terrain, **Softmax Cross-Entropy** DAG preset, `FlowScrubber` particle density selector (`800 / 1600 / 2400`), and hairline timeline progress indicator.
+
 ## [1.1.0] — Extended Activations, Regularization, Initializers & UI Telemetry
 
 ### Added
