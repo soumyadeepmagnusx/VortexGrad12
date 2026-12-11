@@ -31,8 +31,11 @@ from .nn import (
     SiLU,
     SinusoidalTimeEmbedding,
     Tanh,
+    kaiming_normal_,
+    ones_,
     orthogonal_,
     xavier_normal_,
+    zeros_,
 )
 from .optim import (
     AdamW,
@@ -76,7 +79,10 @@ __all__ = [
     "LeakyReLU",
     "ELU",
     "xavier_normal_",
+    "kaiming_normal_",
     "orthogonal_",
+    "zeros_",
+    "ones_",
     "SinusoidalTimeEmbedding",
     "FlowMLP",
     "Optimizer",

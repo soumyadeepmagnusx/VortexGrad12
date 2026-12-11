@@ -219,6 +219,44 @@ def orthogonal_(
     return tensor
 
 
+def kaiming_normal_(
+    tensor: Tensor,
+    a: float = 0.0,
+    nonlinearity: str = "relu",
+    *,
+    rng: np.random.Generator | None = None,
+) -> Tensor:
+    """In-place Kaiming/He normal initialization (fan-in)."""
+    if tensor.ndim < 2:
+        raise ValueError("kaiming_normal_ requires at least 2 dimensions.")
+    fan_in = tensor.shape[1] * (int(np.prod(tensor.shape[2:])) if tensor.ndim > 2 else 1)
+    if nonlinearity == "leaky_relu":
+        gain = np.sqrt(2.0 / (1.0 + a * a))
+    elif nonlinearity in ("relu", "silu", "gelu"):
+        gain = np.sqrt(2.0)
+    else:
+        gain = 1.0
+    std = gain / np.sqrt(fan_in)
+    gen = rng if rng is not None else np.random.default_rng()
+    with no_grad():
+        tensor.data[...] = gen.normal(0.0, std, size=tensor.shape)
+    return tensor
+
+
+def zeros_(tensor: Tensor) -> Tensor:
+    """Fill `tensor` in-place with zeros under `no_grad()`."""
+    with no_grad():
+        tensor.data.fill(0.0)
+    return tensor
+
+
+def ones_(tensor: Tensor) -> Tensor:
+    """Fill `tensor` in-place with ones under `no_grad()`."""
+    with no_grad():
+        tensor.data.fill(1.0)
+    return tensor
+
+
 class Dropout(Module):
     """Inverted dropout layer active only when `self.training` is True."""
 

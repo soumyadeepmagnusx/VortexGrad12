@@ -22,10 +22,13 @@ from vortexgrad import (
     Sequential,
     SiLU,
     Tensor,
+    kaiming_normal_,
     mse_loss,
+    ones_,
     orthogonal_,
     xavier_normal_,
     zeropower_via_newtonschulz5,
+    zeros_,
 )
 from tests.test_autograd import assert_gradcheck
 
@@ -125,6 +128,15 @@ class TestNNAndOptimizers(unittest.TestCase):
         w_xav = Tensor(np.zeros((64, 64)), requires_grad=True)
         xavier_normal_(w_xav, gain=1.0, rng=rng)
         self.assertAlmostEqual(float(np.std(w_xav.data)), np.sqrt(2.0 / 128.0), delta=0.02)
+
+        w_kai = Tensor(np.zeros((64, 128)), requires_grad=True)
+        kaiming_normal_(w_kai, a=0.2, nonlinearity="leaky_relu", rng=rng)
+        expected_std = np.sqrt(2.0 / (1.0 + 0.04)) / np.sqrt(128.0)
+        self.assertAlmostEqual(float(np.std(w_kai.data)), expected_std, delta=0.02)
+        ones_(w_kai)
+        np.testing.assert_allclose(w_kai.data, np.ones((64, 128)))
+        zeros_(w_kai)
+        np.testing.assert_allclose(w_kai.data, np.zeros((64, 128)))
 
         x = Tensor(np.array([[-1.0, 2.0]]), requires_grad=True)
         lrelu = LeakyReLU(0.2)
