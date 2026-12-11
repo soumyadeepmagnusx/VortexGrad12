@@ -118,7 +118,8 @@ class TestAutograd(unittest.TestCase):
 
         w = Tensor(np.array([[-1.3, 0.7, 2.1], [0.5, -1.8, 1.1]]), requires_grad=True)
         assert_gradcheck(self, lambda: (w.abs() + w.square()).sum() + w.norm(), [w])
-        assert_gradcheck(self, lambda: (w.leaky_relu(0.15) + w.elu(1.2)).sum(), [w])
+        assert_gradcheck(self, lambda: (w.leaky_relu(0.15) + w.elu(1.2) + w.clip(-1.0, 1.5)).sum(), [w])
+        np.testing.assert_array_equal(w.sign().data, np.array([[-1.0, 1.0, 1.0], [1.0, -1.0, 1.0]]))
 
     def test_reductions_and_losses(self) -> None:
         logits = Tensor(self.rng.normal(size=(5, 4)), requires_grad=True)

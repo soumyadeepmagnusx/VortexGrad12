@@ -541,6 +541,14 @@ class Tensor:
         """Return integer indices of maximum values along `axis`."""
         return np.argmax(self.data, axis=axis, keepdims=keepdims)
 
+    def clip(self, min_val: float | None = None, max_val: float | None = None) -> Tensor:
+        """Alias for `clamp(min_val, max_val)`."""
+        return self.clamp(min_val=min_val, max_val=max_val)
+
+    def sign(self) -> Tensor:
+        """Elementwise sign (-1, 0, +1) with zero gradient almost everywhere."""
+        return Tensor(np.sign(self.data), requires_grad=False, dtype=self.data.dtype, _op="sign")
+
     # --- Neural Functions ---
 
     def softmax(self, axis: int = -1) -> Tensor:
