@@ -1,4 +1,4 @@
-export type SurfaceKey = "rosenbrock" | "beale" | "himmelblau" | "saddle" | "ackley";
+export type SurfaceKey = "rosenbrock" | "beale" | "himmelblau" | "saddle" | "ackley" | "camel";
 
 export interface SurfaceEval {
   loss: number;
@@ -129,6 +129,26 @@ export const SURFACES: Record<SurfaceKey, SurfaceSpec> = {
     },
     toElevation(loss: number): number {
       return loss * 0.11;
+    },
+  },
+  camel: {
+    key: "camel",
+    label: "Three-Hump Camel",
+    formula: "f(x,y) = 2x² - 1.05x⁴ + x⁶/6 + xy + y²",
+    domain: 2.3,
+    defaultStart: [-1.85, 1.4],
+    minima: [[0, 0]],
+    heightScale: 0.44,
+    eval(x: number, y: number): SurfaceEval {
+      const x2 = x * x;
+      const x4 = x2 * x2;
+      const loss = Math.max(0, 2 * x2 - 1.05 * x4 + (x4 * x2) / 6 + x * y + y * y);
+      const gx = 4 * x - 4.2 * x2 * x + x4 * x + y;
+      const gy = x + 2 * y;
+      return { loss, gx, gy };
+    },
+    toElevation(loss: number): number {
+      return Math.log1p(loss * 0.45) * 0.44;
     },
   },
 };
