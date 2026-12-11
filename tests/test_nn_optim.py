@@ -21,6 +21,7 @@ from vortexgrad import (
     ScaledDotProductAttention,
     Sequential,
     SiLU,
+    SwiGLU,
     Tensor,
     kaiming_normal_,
     mse_loss,
@@ -96,6 +97,10 @@ class TestNNAndOptimizers(unittest.TestCase):
         emb = Embedding(5, 3, rng=rng)
         self.assertEqual(emb.num_parameters(), 15)
         assert_gradcheck(self, lambda: emb([1, 3, 1, 0]).sum(), [emb.weight])
+
+        ffn = SwiGLU(4, hidden_dim=6, rng=rng)
+        x_ffn = Tensor(rng.normal(size=(2, 4)), requires_grad=True)
+        assert_gradcheck(self, lambda: ffn(x_ffn).sum(), [x_ffn, *ffn.parameters()])
 
     def test_dropout_train_and_eval_modes(self) -> None:
         rng = np.random.default_rng(11)

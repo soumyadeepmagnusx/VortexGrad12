@@ -319,6 +319,27 @@ class ScaledDotProductAttention(Module):
         return weights @ v
 
 
+class SwiGLU(Module):
+    """SwiGLU gated feed-forward block: down(silu(gate(x)) * up(x))."""
+
+    def __init__(
+        self,
+        dim: int,
+        hidden_dim: int | None = None,
+        bias: bool = False,
+        *,
+        rng: np.random.Generator | None = None,
+    ) -> None:
+        gen = rng if rng is not None else np.random.default_rng()
+        hd = hidden_dim if hidden_dim is not None else dim * 4
+        self.gate_proj = Linear(dim, hd, bias=bias, rng=gen, label="swiglu.gate")
+        self.up_proj = Linear(dim, hd, bias=bias, rng=gen, label="swiglu.up")
+        self.down_proj = Linear(hd, dim, bias=bias, rng=gen, label="swiglu.down")
+
+    def __call__(self, x: Tensor) -> Tensor:
+        return self.down_proj(self.gate_proj(x).silu() * self.up_proj(x))
+
+
 class Sequential(Module):
     """Sequential container that chains modules in order."""
 
