@@ -374,3 +374,31 @@ class StepLR(_BaseLRScheduler):
         self.current_step += 1
         exponent = self.current_step // self.step_size
         return self._apply_factor(self.gamma ** exponent)
+
+
+class WarmupCosineLR(_BaseLRScheduler):
+    """Linear warmup followed by cosine decay down to `min_lr_ratio * base_lr`."""
+
+    def __init__(
+        self,
+        optimizer: Optimizer,
+        warmup_steps: int,
+        total_steps: int,
+        min_lr_ratio: float = 0.05,
+    ) -> None:
+        if total_steps < 1 or not (0 <= warmup_steps < total_steps):
+            raise ValueError("Require 0 <= warmup_steps < total_steps and total_steps >= 1.")
+        super().__init__(optimizer)
+        self.warmup_steps = warmup_steps
+        self.total_steps = total_steps
+        self.min_lr_ratio = min_lr_ratio
+
+    def step(self) -> float:
+        self.current_step = min(self.current_step + 1, self.total_steps)
+        if self.warmup_steps > 0 and self.current_step <= self.warmup_steps:
+            factor = float(self.current_step) / float(self.warmup_steps)
+        else:
+            progress = float(self.current_step - self.warmup_steps) / float(self.total_steps - self.warmup_steps)
+            cos = 0.5 * (1.0 + float(np.cos(np.pi * progress)))
+            factor = self.min_lr_ratio + (1.0 - self.min_lr_ratio) * cos
+        return self._apply_factor(factor)

@@ -49,6 +49,7 @@ from .optim import (
     RMSprop,
     SGD,
     StepLR,
+    WarmupCosineLR,
     clip_grad_norm_,
     zeropower_via_newtonschulz5,
 )
@@ -99,6 +100,7 @@ __all__ = [
     "Muon",
     "CosineAnnealingLR",
     "StepLR",
+    "WarmupCosineLR",
     "clip_grad_norm_",
     "zeropower_via_newtonschulz5",
     "RectifiedFlow",
