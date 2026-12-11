@@ -25,6 +25,7 @@ const PRESETS: { id: DagPresetId; label: string }[] = [
   { id: "mlp_neuron", label: "MLP Neuron (tanh)" },
   { id: "attention_score", label: "Attention Score (Q·Kᵀ)" },
   { id: "mse_loss", label: "MSE Loss" },
+  { id: "softmax_ce", label: "Softmax Cross-Entropy" },
 ];
 
 const TIMELINE_MAX = 100;

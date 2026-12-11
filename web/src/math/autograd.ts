@@ -1,4 +1,4 @@
-export type DagPresetId = "mlp_neuron" | "attention_score" | "mse_loss";
+export type DagPresetId = "mlp_neuron" | "attention_score" | "mse_loss" | "softmax_ce";
 
 export interface DagInputs {
   x1: number;
@@ -196,6 +196,59 @@ export function evaluateDag(preset: DagPresetId, inp: DagInputs): DagGraph {
     );
   };
 
+  const expOp = (id: string, label: string, x: RawScalar, col: number, row: number) => {
+    const val = Math.exp(x.value);
+    return makeScalar(
+      id,
+      label,
+      "exp",
+      "op",
+      val,
+      `∂L/∂${x.label} = ∂L/∂${label} · exp(${x.label})`,
+      [x],
+      col,
+      row,
+      (s) => {
+        x.grad += s.grad * val;
+      }
+    );
+  };
+
+  const divOp = (id: string, label: string, a: RawScalar, b: RawScalar, col: number, row: number) =>
+    makeScalar(
+      id,
+      label,
+      "div",
+      "op",
+      a.value / b.value,
+      `∂L/∂${a.label} = ∂L/∂${label} / ${b.label},  ∂L/∂${b.label} = -∂L/∂${label} · ${a.label}/${b.label}²`,
+      [a, b],
+      col,
+      row,
+      (s) => {
+        a.grad += s.grad / b.value;
+        b.grad += (-s.grad * a.value) / (b.value * b.value);
+      }
+    );
+
+  const negLogLoss = (id: string, label: string, p: RawScalar, col: number, row: number) => {
+    const safeP = Math.max(p.value, 1e-8);
+    return makeScalar(
+      id,
+      label,
+      "-log(p)",
+      "loss",
+      -Math.log(safeP),
+      `∂L/∂${p.label} = -1 / ${p.label} = ${(-1 / safeP).toFixed(3)}`,
+      [p],
+      col,
+      row,
+      (s) => {
+        p.grad += -s.grad / safeP;
+      }
+    );
+  };
+
   let root: RawScalar;
   let title = "";
   let equation = "";
@@ -231,6 +284,23 @@ export function evaluateDag(preset: DagPresetId, inp: DagInputs): DagGraph {
     const logit = add("logit", "logit", scaled, b, 4, 2.2);
     const attn = sigmoidOp("attn", "α", logit, 5, 2.2);
     root = sqErrLoss("L", "L", attn, 0.85, 6, 2.2);
+  } else if (preset === "softmax_ce") {
+    title = "Softmax Cross-Entropy";
+    equation = "L = -log(exp(z₀) / (exp(z₀) + exp(z₁)))";
+    const x1 = leaf("x1", "x1", "input", inp.x1, 0);
+    const w1 = leaf("w1", "w1", "param", inp.w1, 1);
+    const x2 = leaf("x2", "x2", "input", inp.x2, 2);
+    const w2 = leaf("w2", "w2", "param", inp.w2, 3);
+    const b = leaf("b", "b", "param", inp.b, 4);
+
+    const z0 = mul("z0", "z0", x1, w1, 1, 0.5);
+    const p2 = mul("p2", "x2w2", x2, w2, 1, 2.5);
+    const z1 = add("z1", "z1", p2, b, 2, 3.0);
+    const e0 = expOp("e0", "e^z0", z0, 3, 0.7);
+    const e1 = expOp("e1", "e^z1", z1, 3, 2.8);
+    const zSum = add("Z", "Σexp", e0, e1, 4, 2.0);
+    const prob0 = divOp("p0", "p0", e0, zSum, 5, 1.3);
+    root = negLogLoss("L", "NLL", prob0, 6, 1.3);
   } else {
     title = "MSE Loss";
     equation = "L = ½((w₁x₁ + w₂x₂ + b) - 1.5)²";
