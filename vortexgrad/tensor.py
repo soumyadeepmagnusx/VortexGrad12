@@ -627,6 +627,21 @@ def mse_loss(pred: Tensor, target: Tensor | ArrayLike) -> Tensor:
     return (diff * diff).mean()
 
 
+def l1_loss(pred: Tensor, target: Tensor | ArrayLike) -> Tensor:
+    """Mean absolute error (L1) loss between `pred` and `target`."""
+    tgt = _ensure_tensor(target, pred.data.dtype)
+    return (pred - tgt).abs().mean()
+
+
+def cosine_similarity(x1: Tensor, x2: Tensor | ArrayLike, axis: int = -1, eps: float = 1e-8) -> Tensor:
+    """Cosine similarity between `x1` and `x2` along `axis`."""
+    rhs = _ensure_tensor(x2, x1.data.dtype)
+    dot = (x1 * rhs).sum(axis=axis, keepdims=True)
+    n1 = (x1.square().sum(axis=axis, keepdims=True) + eps).sqrt()
+    n2 = (rhs.square().sum(axis=axis, keepdims=True) + eps).sqrt()
+    return (dot / (n1 * n2)).sum(axis=axis)
+
+
 def cross_entropy(logits: Tensor, targets: np.ndarray | Sequence[int]) -> Tensor:
     """Numerically stable mean cross-entropy loss for integer class indices."""
     idx = np.asarray(targets, dtype=np.int64)

@@ -10,8 +10,10 @@ from vortexgrad import (
     Tensor,
     binary_cross_entropy_with_logits,
     concat,
+    cosine_similarity,
     cross_entropy,
     huber_loss,
+    l1_loss,
     mse_loss,
     no_grad,
     stack,
@@ -144,6 +146,10 @@ class TestAutograd(unittest.TestCase):
         bin_logits = Tensor(np.array([[-2.5, 0.0, 1.4, 3.2]]), requires_grad=True)
         bin_targets = np.array([[0.0, 1.0, 0.0, 1.0]])
         assert_gradcheck(self, lambda: binary_cross_entropy_with_logits(bin_logits, bin_targets), [bin_logits])
+
+        a = Tensor(np.array([[1.2, -0.7, 0.9], [-0.4, 1.5, 0.6]]), requires_grad=True)
+        b = Tensor(np.array([[0.8, 0.5, -1.1], [1.1, -0.3, 0.9]]), requires_grad=True)
+        assert_gradcheck(self, lambda: l1_loss(a, b) + cosine_similarity(a, b, axis=-1).sum(), [a, b])
 
     def test_diamond_dag_and_no_grad(self) -> None:
         x = Tensor([2.0, -3.0], requires_grad=True)
