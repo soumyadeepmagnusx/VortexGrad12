@@ -340,6 +340,51 @@ class SwiGLU(Module):
         return self.down_proj(self.gate_proj(x).silu() * self.up_proj(x))
 
 
+class TransformerBlock(Module):
+    """Pre-norm causal Transformer block with multi-head attention and SwiGLU FFN."""
+
+    def __init__(
+        self,
+        dim: int,
+        num_heads: int = 2,
+        hidden_dim: int | None = None,
+        causal: bool = True,
+        *,
+        rng: np.random.Generator | None = None,
+    ) -> None:
+        if dim % num_heads != 0:
+            raise ValueError(f"dim ({dim}) must be divisible by num_heads ({num_heads}).")
+        gen = rng if rng is not None else np.random.default_rng()
+        self.dim = dim
+        self.num_heads = num_heads
+        self.head_dim = dim // num_heads
+        self.causal = causal
+
+        self.norm1 = RMSNorm(dim)
+        self.q_proj = Linear(dim, dim, bias=False, rng=gen, label="attn.q")
+        self.k_proj = Linear(dim, dim, bias=False, rng=gen, label="attn.k")
+        self.v_proj = Linear(dim, dim, bias=False, rng=gen, label="attn.v")
+        self.o_proj = Linear(dim, dim, bias=False, rng=gen, label="attn.o")
+        self.attn = ScaledDotProductAttention()
+
+        self.norm2 = RMSNorm(dim)
+        self.ffn = SwiGLU(dim, hidden_dim=hidden_dim, bias=False, rng=gen)
+
+    def __call__(self, x: Tensor) -> Tensor:
+        bsz, seq_len, dim = x.shape
+        h = self.norm1(x)
+        q = self.q_proj(h).reshape(bsz, seq_len, self.num_heads, self.head_dim).transpose(0, 2, 1, 3)
+        k = self.k_proj(h).reshape(bsz, seq_len, self.num_heads, self.head_dim).transpose(0, 2, 1, 3)
+        v = self.v_proj(h).reshape(bsz, seq_len, self.num_heads, self.head_dim).transpose(0, 2, 1, 3)
+        ctx = (
+            self.attn(q, k, v, causal=self.causal)
+            .transpose(0, 2, 1, 3)
+            .reshape(bsz, seq_len, dim)
+        )
+        x = x + self.o_proj(ctx)
+        return x + self.ffn(self.norm2(x))
+
+
 class Sequential(Module):
     """Sequential container that chains modules in order."""
 

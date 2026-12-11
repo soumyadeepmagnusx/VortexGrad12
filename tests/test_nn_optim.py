@@ -23,6 +23,7 @@ from vortexgrad import (
     SiLU,
     SwiGLU,
     Tensor,
+    TransformerBlock,
     kaiming_normal_,
     mse_loss,
     ones_,
@@ -101,6 +102,10 @@ class TestNNAndOptimizers(unittest.TestCase):
         ffn = SwiGLU(4, hidden_dim=6, rng=rng)
         x_ffn = Tensor(rng.normal(size=(2, 4)), requires_grad=True)
         assert_gradcheck(self, lambda: ffn(x_ffn).sum(), [x_ffn, *ffn.parameters()])
+
+        blk = TransformerBlock(dim=4, num_heads=2, hidden_dim=6, causal=True, rng=rng)
+        x_seq = Tensor(rng.normal(size=(1, 3, 4)), requires_grad=True)
+        assert_gradcheck(self, lambda: blk(x_seq).sum(), [x_seq, *blk.parameters()])
 
     def test_dropout_train_and_eval_modes(self) -> None:
         rng = np.random.default_rng(11)
