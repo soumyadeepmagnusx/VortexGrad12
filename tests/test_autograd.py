@@ -6,7 +6,16 @@ import unittest
 from typing import Callable
 import numpy as np
 
-from vortexgrad import Tensor, concat, cross_entropy, mse_loss, no_grad, stack
+from vortexgrad import (
+    Tensor,
+    binary_cross_entropy_with_logits,
+    concat,
+    cross_entropy,
+    huber_loss,
+    mse_loss,
+    no_grad,
+    stack,
+)
 
 
 def numerical_grad(fn: Callable[[], Tensor], params: list[Tensor], eps: float = 1e-6) -> list[np.ndarray]:
@@ -130,6 +139,11 @@ class TestAutograd(unittest.TestCase):
         pred = Tensor(self.rng.normal(size=(4, 3)), requires_grad=True)
         ref = self.rng.normal(size=(4, 3))
         assert_gradcheck(self, lambda: mse_loss(pred, ref) + pred.mean(axis=0, keepdims=True).sum(), [pred])
+        assert_gradcheck(self, lambda: huber_loss(pred, ref, delta=0.8), [pred])
+
+        bin_logits = Tensor(np.array([[-2.5, 0.0, 1.4, 3.2]]), requires_grad=True)
+        bin_targets = np.array([[0.0, 1.0, 0.0, 1.0]])
+        assert_gradcheck(self, lambda: binary_cross_entropy_with_logits(bin_logits, bin_targets), [bin_logits])
 
     def test_diamond_dag_and_no_grad(self) -> None:
         x = Tensor([2.0, -3.0], requires_grad=True)

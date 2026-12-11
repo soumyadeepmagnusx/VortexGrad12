@@ -636,6 +636,44 @@ def cross_entropy(logits: Tensor, targets: np.ndarray | Sequence[int]) -> Tensor
     return -picked.mean()
 
 
+def binary_cross_entropy_with_logits(logits: Tensor, targets: Tensor | ArrayLike) -> Tensor:
+    """Numerically stable binary cross-entropy loss from raw logits."""
+    tgt = _ensure_tensor(targets, logits.data.dtype)
+    z = logits.data
+    y = tgt.data
+    loss_arr = np.maximum(z, 0.0) - z * y + np.log1p(np.exp(-np.abs(z)))
+    out = Tensor(
+        np.mean(loss_arr),
+        logits.requires_grad or tgt.requires_grad,
+        dtype=logits.data.dtype,
+        _children=(logits, tgt),
+        _op="bce_with_logits",
+    )
+
+    def _backward() -> None:
+        assert out.grad is not None
+        scale = float(out.grad) / float(logits.size)
+        if logits.requires_grad:
+            sig = np.where(z >= 0, 1.0 / (1.0 + np.exp(-z)), np.exp(z) / (1.0 + np.exp(z)))
+            logits._accumulate_grad(_unbroadcast((sig - y) * scale, logits.shape))
+        if tgt.requires_grad:
+            tgt._accumulate_grad(_unbroadcast((-z) * scale, tgt.shape))
+
+    out._backward = _backward
+    return out
+
+
+def huber_loss(pred: Tensor, target: Tensor | ArrayLike, delta: float = 1.0) -> Tensor:
+    """Smooth L1 / Huber loss transitioning from quadratic to linear beyond `delta`."""
+    if delta <= 0:
+        raise ValueError("delta must be positive.")
+    tgt = _ensure_tensor(target, pred.data.dtype)
+    diff = pred - tgt
+    quad = diff.clamp(-delta, delta)
+    lin = diff.abs() - quad.abs()
+    return (0.5 * quad.square() + delta * lin).mean()
+
+
 def accuracy(logits: Tensor, targets: np.ndarray | Sequence[int]) -> float:
     """Compute top-1 classification accuracy in [0.0, 1.0]."""
     preds = logits.argmax(axis=-1)
